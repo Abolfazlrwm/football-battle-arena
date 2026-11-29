@@ -1,4 +1,5 @@
 import type { Team } from "@/types";
+import type { Rng } from "@/lib/rng";
 
 /**
  * A playable match simulation — distinct from /lib/battle.ts's static
@@ -14,6 +15,10 @@ import type { Team } from "@/types";
  * matchup idea real expected-goals models use. Actual goals are drawn
  * from a Poisson distribution around that lambda, so a stronger team
  * is favored but not guaranteed.
+ *
+ * Every draw goes through an injectable RNG (defaulting to Math.random).
+ * Passing a seeded generator — see /lib/rng.ts — makes a match fully
+ * reproducible: same teams, same seed, same scoreline, whoever watches.
  */
 
 export interface MatchEvent {
@@ -29,13 +34,13 @@ export interface MatchResult {
 }
 
 /** Knuth's algorithm — simple, well-known Poisson sampler. */
-function samplePoisson(lambda: number): number {
+function samplePoisson(lambda: number, rng: Rng): number {
   const limit = Math.exp(-lambda);
   let k = 0;
   let p = 1;
   do {
     k += 1;
-    p *= Math.random();
+    p *= rng();
   } while (p > limit);
   return k - 1;
 }
@@ -52,15 +57,15 @@ function expectedGoals(attacker: Team, defender: Team): number {
   return Math.min(MAX_LAMBDA, Math.max(MIN_LAMBDA, BASELINE_GOALS + diff));
 }
 
-export function simulateMatch(teamA: Team, teamB: Team): MatchResult {
-  const goalsA = samplePoisson(expectedGoals(teamA, teamB));
-  const goalsB = samplePoisson(expectedGoals(teamB, teamA));
+export function simulateMatch(teamA: Team, teamB: Team, rng: Rng = Math.random): MatchResult {
+  const goalsA = samplePoisson(expectedGoals(teamA, teamB), rng);
+  const goalsB = samplePoisson(expectedGoals(teamB, teamA), rng);
 
   const usedMinutes = new Set<number>();
   function randomMinute(): number {
     let minute: number;
     do {
-      minute = 1 + Math.floor(Math.random() * 90);
+      minute = 1 + Math.floor(rng() * 90);
     } while (usedMinutes.has(minute));
     usedMinutes.add(minute);
     return minute;
@@ -92,8 +97,8 @@ export interface KnockoutResult {
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
 /** 90 minutes; if level, 30 minutes of extra time; if still level, penalties. */
-export function simulateKnockout(teamA: Team, teamB: Team): KnockoutResult {
-  const reg = simulateMatch(teamA, teamB);
+export function simulateKnockout(teamA: Team, teamB: Team, rng: Rng = Math.random): KnockoutResult {
+  const reg = simulateMatch(teamA, teamB, rng);
   if (reg.outcome !== "DRAW") {
     return {
       teamAGoals: reg.teamAGoals,
@@ -105,8 +110,8 @@ export function simulateKnockout(teamA: Team, teamB: Team): KnockoutResult {
     };
   }
 
-  const etA = samplePoisson(expectedGoals(teamA, teamB) / 3);
-  const etB = samplePoisson(expectedGoals(teamB, teamA) / 3);
+  const etA = samplePoisson(expectedGoals(teamA, teamB) / 3, rng);
+  const etB = samplePoisson(expectedGoals(teamB, teamA) / 3, rng);
   if (etA !== etB) {
     return {
       teamAGoals: reg.teamAGoals,
@@ -124,12 +129,12 @@ export function simulateKnockout(teamA: Team, teamB: Team): KnockoutResult {
   let a = 0;
   let b = 0;
   for (let i = 0; i < 5; i++) {
-    if (Math.random() < pA) a += 1;
-    if (Math.random() < pB) b += 1;
+    if (rng() < pA) a += 1;
+    if (rng() < pB) b += 1;
   }
   while (a === b) {
-    if (Math.random() < pA) a += 1;
-    if (Math.random() < pB) b += 1;
+    if (rng() < pA) a += 1;
+    if (rng() < pB) b += 1;
   }
   return {
     teamAGoals: reg.teamAGoals,
@@ -152,7 +157,7 @@ export interface OddsSummary {
 }
 
 /** Monte-Carlo: replay the matchup `runs` times and summarize. */
-export function simulateMany(teamA: Team, teamB: Team, runs = 2000): OddsSummary {
+export function simulateMany(teamA: Team, teamB: Team, runs = 2000, rng: Rng = Math.random): OddsSummary {
   let aWins = 0;
   let draws = 0;
   let bWins = 0;
@@ -160,7 +165,7 @@ export function simulateMany(teamA: Team, teamB: Team, runs = 2000): OddsSummary
   let goalsB = 0;
   const scorelines = new Map<string, number>();
   for (let i = 0; i < runs; i++) {
-    const r = simulateMatch(teamA, teamB);
+    const r = simulateMatch(teamA, teamB, rng);
     if (r.outcome === "A") aWins += 1;
     else if (r.outcome === "B") bWins += 1;
     else draws += 1;

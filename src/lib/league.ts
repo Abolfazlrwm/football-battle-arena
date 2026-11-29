@@ -1,6 +1,7 @@
 import type { Team } from "@/types";
 import { teams } from "@/data/teams";
 import { simulateMatch } from "@/lib/simulate-match";
+import type { Rng } from "@/lib/rng";
 
 export function teamsInLeague(leagueName: string): Team[] {
   return teams
@@ -30,8 +31,9 @@ export interface TableRow {
   points: number;
 }
 
-/** A full double round-robin season between the given teams. */
-export function simulateSeason(list: Team[]): TableRow[] {
+/** A full double round-robin season between the given teams. Pass a seeded
+ * RNG (see /lib/rng.ts) to replay the exact same season on demand. */
+export function simulateSeason(list: Team[], rng: Rng = Math.random): TableRow[] {
   const rows = new Map<string, TableRow>(
     list.map((team) => [team.id, { team, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, points: 0 }])
   );
@@ -40,7 +42,7 @@ export function simulateSeason(list: Team[]): TableRow[] {
       if (i === j) continue; // each ordered pair = one home fixture
       const home = list[i];
       const away = list[j];
-      const r = simulateMatch(home, away);
+      const r = simulateMatch(home, away, rng);
       const h = rows.get(home.id)!;
       const a = rows.get(away.id)!;
       h.played += 1;

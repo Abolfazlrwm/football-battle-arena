@@ -1,5 +1,6 @@
 import type { Team } from "@/types";
 import { simulateKnockout, type KnockoutResult } from "@/lib/simulate-match";
+import type { Rng } from "@/lib/rng";
 
 export type FieldSize = 8 | 16;
 export type SeedingMode = "rating" | "random";
@@ -31,20 +32,25 @@ function seedOrder(n: number): number[] {
   return seedOrder(n / 2).flatMap((seed) => [seed, n + 1 - seed]);
 }
 
-function shuffle<T>(items: T[]): T[] {
+function shuffle<T>(items: T[], rng: Rng): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rng() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
 }
 
-export function buildBracket(teams: Team[], size: FieldSize, mode: SeedingMode): Bracket {
+/**
+ * Draws a bracket. In "random" mode the field and its order come from
+ * the injected RNG — pass a seeded one to make the whole draw (and,
+ * downstream, every result played through playNextRound) reproducible.
+ */
+export function buildBracket(teams: Team[], size: FieldSize, mode: SeedingMode, rng: Rng = Math.random): Bracket {
   const byRating = [...teams].sort(
     (x, y) => y.stats.overall - x.stats.overall || y.trophies - x.trophies
   );
-  const field = mode === "random" ? shuffle(teams).slice(0, size) : byRating.slice(0, size);
+  const field = mode === "random" ? shuffle(teams, rng).slice(0, size) : byRating.slice(0, size);
   const ordered =
     mode === "random" ? field : seedOrder(size).map((seed) => field[seed - 1]);
 
@@ -84,12 +90,12 @@ export function champion(bracket: Bracket): Team | null {
 }
 
 /** Plays every tie in the next unfinished round and seeds the following round. */
-export function playNextRound(bracket: Bracket): Bracket {
+export function playNextRound(bracket: Bracket, rng: Rng = Math.random): Bracket {
   const r = nextRoundIndex(bracket);
   if (r === -1) return bracket;
   const next = bracket.map((round) => round.map((tie) => ({ ...tie })));
   next[r] = next[r].map((tie) =>
-    tie.a && tie.b ? { ...tie, result: simulateKnockout(tie.a, tie.b) } : tie
+    tie.a && tie.b ? { ...tie, result: simulateKnockout(tie.a, tie.b, rng) } : tie
   );
   if (next[r + 1]) {
     next[r + 1] = next[r + 1].map((tie, i) => ({
