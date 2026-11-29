@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Play, RotateCcw } from "lucide-react";
+import { Link2, Play, RotateCcw } from "lucide-react";
 import type { Team } from "@/types";
 import { simulateMatch, type MatchEvent, type MatchResult } from "@/lib/simulate-match";
+import { buildMatchReport } from "@/lib/match-report";
+import { copyTextToClipboard } from "@/lib/clipboard";
+import { isSeedValue, mulberry32, randomSeed } from "@/lib/rng";
 import { TeamLogo } from "@/components/teams/team-logo";
 import { buttonStyles } from "@/components/ui/button";
 import { cx } from "@/lib/cx";
@@ -19,23 +23,46 @@ const TICK_MS = 30;
  * match using /lib/simulate-match.ts, plays out goal events on a
  * running clock, and lands on a real win/loss/draw result. Re-rollable
  * ("Simulate Again") since it's a game mechanic, not a single verdict.
+ *
+ * Every playthrough is seeded. A `?seed=` query param replays that
+ * exact match automatically — and once the whistle goes, "Copy match
+ * link" hands out a URL that renders the same result for anyone, plus
+ * a short simulated match report of the night.
  */
 export function MatchSimulator({
   teamA,
   teamB,
   accentA,
   accentB,
+  sharePath,
 }: {
   teamA: Team;
   teamB: Team;
   accentA: string;
   accentB: string;
+  /** Path of the canonical page for this pairing (e.g. /battles/el-clasico).
+   * Only then can a seed link resolve to a stable page, so the share
+   * button appears only when it's provided. */
+  sharePath?: string;
 }) {
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [result, setResult] = useState<MatchResult | null>(null);
+  const searchParams = useSearchParams();
+  // A shared link replays its match: the seed and the result are part of
+  // the initial render (no setState-in-effect cascade), and the clock
+  // timer below starts from an effect.
+  const [initialSeed] = useState(() => {
+    const s = searchParams.get("seed");
+    return isSeedValue(s) ? Number(s) : null;
+  });
+  const [phase, setPhase] = useState<Phase>(initialSeed !== null ? "playing" : "idle");
+  const [result, setResult] = useState<MatchResult | null>(() =>
+    initialSeed !== null ? simulateMatch(teamA, teamB, mulberry32(initialSeed)) : null
+  );
+  const [seed, setSeed] = useState<number | null>(initialSeed);
   const [clock, setClock] = useState(0);
   const [revealed, setRevealed] = useState<MatchEvent[]>([]);
+  const [copied, setCopied] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const playingSeedRef = useRef<number | null>(null);
 
   function clearTimer() {
     if (intervalRef.current) {
@@ -44,25 +71,44 @@ export function MatchSimulator({
     }
   }
 
-  useEffect(() => clearTimer, []);
-
-  function start() {
-    clearTimer();
-    const fresh = simulateMatch(teamA, teamB);
-    setResult(fresh);
-    setRevealed([]);
-    setClock(0);
-    setPhase("playing");
-
-    const reducedMotion =
+  function reducedMotion() {
+    return (
       typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
 
-    if (reducedMotion) {
-      setClock(90);
-      setRevealed(fresh.events);
-      setPhase("finished");
-      return;
+  const play = useCallback(
+    (matchSeed: number) => {
+      clearTimer();
+      playingSeedRef.current = null;
+      setResult(simulateMatch(teamA, teamB, mulberry32(matchSeed)));
+      setSeed(matchSeed);
+      setCopied(false);
+      setRevealed([]);
+      setClock(0);
+      setPhase("playing");
+    },
+    [teamA, teamB]
+  );
+
+  // Run the clock for whichever match is on. setState happens only in
+  // timer callbacks, never synchronously in the effect body.
+  useEffect(() => {
+    if (phase !== "playing" || !result || seed === null) return;
+    if (playingSeedRef.current === seed) return;
+    playingSeedRef.current = seed;
+
+    if (reducedMotion()) {
+      const t = setTimeout(() => {
+        setClock(90);
+        setRevealed(result.events);
+        setPhase("finished");
+      }, 0);
+      return () => {
+        clearTimeout(t);
+        playingSeedRef.current = null;
+      };
     }
 
     let minute = 0;
@@ -70,7 +116,7 @@ export function MatchSimulator({
       minute += 1;
       setClock(minute);
       setRevealed((prev) => {
-        const due = fresh.events.filter((e) => e.minute === minute);
+        const due = result.events.filter((e) => e.minute === minute);
         return due.length ? [...prev, ...due] : prev;
       });
       if (minute >= 90) {
@@ -78,6 +124,25 @@ export function MatchSimulator({
         setPhase("finished");
       }
     }, TICK_MS);
+    return () => {
+      clearTimer();
+      playingSeedRef.current = null;
+    };
+  }, [phase, result, seed]);
+
+  useEffect(() => clearTimer, []);
+
+  function start() {
+    play(randomSeed());
+  }
+
+  async function copyLink() {
+    if (seed === null) return;
+    const url = `${window.location.origin}${sharePath}?seed=${seed}`;
+    if (await copyTextToClipboard(url)) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
   }
 
   const goalsA = revealed.filter((e) => e.teamId === teamA.id).length;
@@ -105,7 +170,9 @@ export function MatchSimulator({
             {clock}&rsquo;
           </span>
         )}
-        {phase === "finished" && <span className="text-caption text-arena-smoke">Full Time</span>}
+        {phase === "finished" && seed !== null && (
+          <span className="text-caption text-arena-smoke">Full time · match #{seed}</span>
+        )}
       </div>
 
       <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
@@ -234,6 +301,28 @@ export function MatchSimulator({
           <p className="mt-1 text-body-sm text-arena-mist">
             Final score {result.teamAGoals}&ndash;{result.teamBGoals}
           </p>
+        </div>
+      )}
+
+      {phase === "finished" && result && seed !== null && (
+        <div className="mt-4 rounded-sm border border-arena-line bg-arena-charcoal-raised p-4 text-left">
+          <p className="text-label text-arena-mist">Simulated match report</p>
+          <p className="mt-2 text-body-sm leading-relaxed text-arena-fog">
+            {buildMatchReport(teamA, teamB, result, seed)}
+          </p>
+        </div>
+      )}
+
+      {phase === "finished" && seed !== null && sharePath && (
+        <div className="mt-3 flex justify-center">
+          <button
+            type="button"
+            onClick={copyLink}
+            className="flex items-center gap-1.5 text-caption text-arena-mist underline decoration-arena-line-strong underline-offset-4 transition-colors hover:text-arena-fog"
+          >
+            <Link2 size={14} aria-hidden="true" />
+            {copied ? "Link copied — anyone can replay this match" : "Copy match link"}
+          </button>
         </div>
       )}
 

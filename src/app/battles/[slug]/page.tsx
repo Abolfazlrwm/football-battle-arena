@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { battles, getBattleBySlug } from "@/data/battles";
 import { getTeamById } from "@/data/teams";
@@ -133,7 +134,15 @@ export default async function BattleDetailPage({
           </div>
 
           <div className="mt-6">
-            <MatchSimulator teamA={teamA} teamB={teamB} accentA={accentA} accentB={accentB} />
+            <Suspense fallback={null}>
+              <MatchSimulator
+                teamA={teamA}
+                teamB={teamB}
+                accentA={accentA}
+                accentB={accentB}
+                sharePath={`/battles/${battle.slug}`}
+              />
+            </Suspense>
           </div>
 
           <div className="mt-6 grid gap-6 sm:grid-cols-2">

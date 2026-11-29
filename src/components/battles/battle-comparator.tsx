@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Check, Link2 } from "lucide-react";
 import type { Captain, Team } from "@/types";
 import { leagues } from "@/data/leagues";
@@ -124,7 +124,9 @@ export function BattleComparator({
       </div>
 
       <div className="mt-8">
-        <MatchSimulator key={`${teamA.id}-${teamB.id}`} teamA={teamA} teamB={teamB} accentA={accentA} accentB={accentB} />
+        <Suspense fallback={null}>
+          <MatchSimulator key={`${teamA.id}-${teamB.id}`} teamA={teamA} teamB={teamB} accentA={accentA} accentB={accentB} />
+        </Suspense>
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
