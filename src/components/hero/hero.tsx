@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { teams, getTeamById } from "@/data/teams";
@@ -14,14 +14,38 @@ import { TeamSelector } from "./team-selector";
 import { CaptainPanel } from "./captain-panel";
 
 const DEFAULT_TEAM_ID = "real-madrid";
+const CLUB_STORAGE_KEY = "arena:club";
 
 /**
  * The cinematic hero: pick a team, its captain becomes the visual
  * subject, --accent re-themes the whole panel through the cascade (see
  * /lib/color.ts), and the switch animates rather than jump-cuts.
+ * The visitor's last club survives reloads via localStorage — restored
+ * one paint after hydration, since reading storage during render would
+ * disagree with the server HTML.
  */
 export function Hero() {
   const [selectedId, setSelectedId] = useState(DEFAULT_TEAM_ID);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const saved = window.localStorage.getItem(CLUB_STORAGE_KEY);
+      if (saved && saved !== DEFAULT_TEAM_ID && getTeamById(saved)) {
+        setSelectedId(saved);
+      }
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+
+  function selectClub(id: string) {
+    setSelectedId(id);
+    try {
+      window.localStorage.setItem(CLUB_STORAGE_KEY, id);
+    } catch {
+      // Storage can be unavailable (private mode) — selection still works.
+    }
+  }
+
   const team = getTeamById(selectedId) ?? teams[0];
   const captain = getCaptainByTeamId(team.id);
   const accentVars = useMemo(() => buildAccentVars(team.colors), [team]);
@@ -92,7 +116,7 @@ export function Hero() {
           </div>
         </Container>
 
-        <TeamSelector teams={teams} selectedId={team.id} onSelect={setSelectedId} />
+        <TeamSelector teams={teams} selectedId={team.id} onSelect={selectClub} />
       </section>
     </MotionConfig>
   );

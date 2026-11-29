@@ -40,6 +40,32 @@ export default function AboutPage() {
           </p>
         </div>
 
+        <h2 className="mt-14 text-display-md">How the engine works</h2>
+        <div className="mt-6 flex flex-col gap-6 text-body-lg text-arena-mist">
+          <p>
+            Every simulated scoreline starts from expected goals: a side&rsquo;s
+            attacking power (attack + half its midfield) goes up against the
+            opponent&rsquo;s defensive power, and the gap between them shifts the
+            expected-goal rate up or down. Actual goals are then drawn from a
+            Poisson distribution around that rate — the same statistical shape
+            real expected-goals models use — so a stronger team is favored
+            without ever being guaranteed the result.
+          </p>
+          <p>
+            Knockout ties add extra time and, if still level, a shootout where
+            the rating edge carries into the penalty odds. Seasons run a full
+            home-and-away round-robin; the Arena Cup seeds its bracket so top
+            sides can only meet late. Nothing here is a real prediction, and
+            every surface that shows a simulated result says so.
+          </p>
+          <p>
+            One guarantee makes it all shareable: each simulation draws from a
+            seeded random generator. Open a match, table, or cup link that
+            carries a seed and you replay the exact same game — same goals,
+            same minutes, same penalty drama — that whoever shared it saw.
+          </p>
+        </div>
+
         <div className="mt-10 flex flex-wrap gap-3">
           <Link href="/teams" className={buttonStyles({ variant: "primary" })}>
             Browse Teams
