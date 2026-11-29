@@ -4,6 +4,41 @@ All notable changes to this project are documented in this file. The
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-11-26
+
+### Added
+
+- **Reproducible, shareable simulations.** The match, knockout, season,
+  and cup-bracket engines now run on an injectable RNG
+  (`src/lib/rng.ts`, a seeded `mulberry32` stream) instead of raw
+  `Math.random`. Every surface grew a seed: a battle link like
+  `/battles/real-madrid-vs-barcelona?seed=12345` replays the exact
+  match for anyone who opens it — goals, minutes, full time — and
+  finished results offer a "Copy match link" button. The Arena Cup
+  replays whole tournaments from `/tournament?seed=…&field=…&draw=…`,
+  and league tables rebuild from `/leagues/<slug>?seed=…`.
+- **Simulated match reports.** After full time, a battle shows a short
+  press-style report generated from the actual result — openers,
+  equalisers, and go-ahead strikes phased off the real scoreline
+  (`src/lib/match-report.ts`), signed with the match seed.
+- The hero remembers the visitor's last club via localStorage, restored
+  after hydration.
+- The About page explains the engine: the expected-goals model, Poisson
+  draws, shootout odds, and seeded reproducibility.
+
+### Changed
+
+- Unit suite grew from 88 to 107 tests (13 of them pinning seed
+  determinism across all four engines); the Playwright suite grew from
+  8 to 12 tests, including a reproducibility block that reloads seeded
+  URLs in a real browser and asserts identical outcomes.
+- README repositioning: the project now leads with the seeded match
+  engine instead of underselling itself as "a polished UI demo".
+- React 19 rule compliance shaped the client work: the autoplay seed
+  and result are part of the initial render, clock timers fire
+  setState only from timer callbacks, and the cup's RNG stream is
+  state rather than a ref.
+
 ## [0.3.0] - 2026-11-26
 
 ### Added

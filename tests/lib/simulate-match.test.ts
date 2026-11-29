@@ -107,16 +107,18 @@ describe("simulateKnockout", () => {
     const minnow = makeTeam("minnow", [60, 60, 60, 60]);
     let monsterWins = 0;
     let shootouts = 0;
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < 400; i++) {
       const r = simulateKnockout(monster, minnow);
       if (r.decidedBy === "penalties") {
         shootouts += 1;
         if (r.winnerId === "monster") monsterWins += 1;
       }
     }
-    if (shootouts > 5) {
-      expect(monsterWins).toBeGreaterThan(shootouts / 2);
-    }
+    expect(shootouts).toBeGreaterThan(10);
+    // The rating edge carries into the penalty odds — pA/pB are clamped
+    // to 0.82/0.68 here, so the true win rate is ~78%. A 60% threshold
+    // over a large sample keeps the statistics from flaking in CI.
+    expect(monsterWins).toBeGreaterThan(shootouts * 0.6);
   });
 });
 

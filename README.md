@@ -2,21 +2,25 @@
 
 [![CI](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/codeql.yml/badge.svg)](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/codeql.yml)
-[![tests](https://img.shields.io/badge/tests-88%20unit%20·%208%20e2e-brightgreen)](#testing)
+[![tests](https://img.shields.io/badge/tests-107%20unit%20·%2012%20e2e-brightgreen)](#testing)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 > [!NOTE]
-> **Scope: frontend showcase.** A polished UI demo — not a systems or AI project.
-> The deep engineering work lives in the flagship repos pinned on
+> **Scope: interactive frontend showcase.** Every scoreline, league table,
+> and cup run on the site comes from a seeded Poisson match engine built
+> for this project — reproducible down to the goal minute and shareable
+> by link. The deeper systems work lives in the flagship repos pinned on
 > [my profile](https://github.com/Abolfazlrwm).
 
 **🔴 Live demo: [football-battle-arena.vercel.app](https://football-battle-arena.vercel.app)**
 
 A cinematic, premium football website where every club is presented as a
 "Battle Team" led by its captain. Choose your team, meet its captain, and
-enter the arena.
+enter the arena — then simulate the match, run the season, or play the
+cup, and share any result as a permanent link that replays identically
+for everyone.
 
 ![Arena tour](docs/screenshots/arena-tour.gif)
 
@@ -82,6 +86,14 @@ design system → navigation → data model → hero → ... → final QA), each
 landing only after lint, tests and a production build passed. See
 [CHANGELOG.md](CHANGELOG.md) for the release history.
 
+The simulation engine deserves its own note: match odds come from a
+Poisson draw over an attack-vs-defense expected-goals model, all four
+engines (match, knockout, season, cup bracket) run on an injectable RNG,
+and a seeded `mulberry32` stream makes every result reproducible — which
+is what turns a simulation into a shareable artifact: `/battles/…?seed=`
+replays the exact same match for anyone. See the About page on the site,
+or `src/lib/simulate-match.ts` and `src/lib/rng.ts` for the implementation.
+
 ## Testing
 
 Unit tests (Vitest) cover the pure core — the battle verdict math, the
@@ -91,18 +103,22 @@ table, and the datasets themselves (unique slugs, two-way references,
 on-disk logos, the generated manifest):
 
 ```bash
-npm test               # 88 unit tests
+npm test               # 107 unit tests
 npm run test:coverage  # same suite, gated by coverage thresholds (~97% stmts)
 npm run lint           # ESLint
 npm run typecheck      # tsc --noEmit
 npm run build          # production build
-npm run test:e2e       # 8 Playwright smoke tests (build first)
+npm run test:e2e       # 12 Playwright tests (build first)
 ```
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, coverage-gated unit
 tests, the production build, and the e2e suite as parallel jobs on every
 push and pull request. CodeQL scans the codebase weekly, and new
 dependencies on PRs go through dependency review.
+
+The e2e suite includes a reproducibility block: seeded URLs are reloaded
+in a real browser and must replay the identical scoreline, champion, and
+league table — the same guarantee users get from share links.
 
 ## Visual assets
 
