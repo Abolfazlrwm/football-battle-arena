@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { teams } from "@/data/teams";
 import { Container } from "@/components/ui/container";
 import { ArenaCup } from "@/components/tournament/arena-cup";
@@ -18,7 +19,9 @@ export default function TournamentPage() {
           Pick a field of 8 or 16 clubs from across all six leagues, then play the knockout rounds and crown a champion.
         </p>
         <div className="mt-10">
-          <ArenaCup teams={teams} />
+          <Suspense fallback={null}>
+            <ArenaCup teams={teams} />
+          </Suspense>
         </div>
       </Container>
     </main>

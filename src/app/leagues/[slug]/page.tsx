@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { leagues, getLeagueBySlug } from "@/data/leagues";
 import { averageStats, teamsInLeague } from "@/lib/league";
@@ -50,7 +51,9 @@ export default async function LeaguePage({ params }: { params: Promise<{ slug: s
         </div>
 
         <div className="mt-14">
-          <SeasonSimulator teams={list} leagueName={league.name} />
+          <Suspense fallback={null}>
+            <SeasonSimulator teams={list} leagueName={league.name} sharePath={`/leagues/${league.slug}`} />
+          </Suspense>
         </div>
       </Container>
     </main>

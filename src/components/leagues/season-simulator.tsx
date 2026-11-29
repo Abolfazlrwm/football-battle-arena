@@ -1,17 +1,55 @@
 "use client";
 
-import { useState } from "react";
-import { Play, RotateCcw, Trophy } from "lucide-react";
+import { useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Link2, Play, RotateCcw, Trophy } from "lucide-react";
 import type { Team } from "@/types";
 import { simulateSeason, type TableRow } from "@/lib/league";
+import { isSeedValue, mulberry32, randomSeed } from "@/lib/rng";
+import { useCopyLink } from "@/lib/use-copy-link";
 import { TeamLogo } from "@/components/teams/team-logo";
 import { buttonStyles } from "@/components/ui/button";
 import { cx } from "@/lib/cx";
 
-/** Plays a full home-and-away season between the league's clubs and shows the table. */
-export function SeasonSimulator({ teams, leagueName }: { teams: Team[]; leagueName: string }) {
+/**
+ * Plays a full home-and-away season between the league's clubs and shows
+ * the table. Every run draws from a seeded stream (a fresh seed per visit,
+ * or the ?seed= from a shared link), so a finished table is reproducible:
+ * the copy-link URL replays the exact same season.
+ */
+export function SeasonSimulator({
+  teams,
+  leagueName,
+  sharePath,
+}: {
+  teams: Team[];
+  leagueName: string;
+  /** Canonical page of this league — enables the shareable-table link. */
+  sharePath?: string;
+}) {
+  const searchParams = useSearchParams();
+  const [seed, setSeed] = useState<number>(() =>
+    isSeedValue(searchParams.get("seed")) ? Number(searchParams.get("seed")) : randomSeed()
+  );
   const [table, setTable] = useState<TableRow[] | null>(null);
+  const rngRef = useRef(mulberry32(seed));
+  const { copied, copy } = useCopyLink();
   const champion = table?.[0]?.team;
+
+  function run() {
+    rngRef.current = mulberry32(seed);
+    setTable(simulateSeason(teams, rngRef.current));
+  }
+
+  function rerun() {
+    const fresh = randomSeed();
+    setSeed(fresh);
+    rngRef.current = mulberry32(fresh);
+    setTable(simulateSeason(teams, rngRef.current));
+  }
+
+  const copyTableLink = () =>
+    copy(`${window.location.origin}${sharePath ?? ""}?seed=${seed}`);
 
   return (
     <div className="rounded-md border border-arena-line bg-arena-charcoal p-6">
@@ -24,7 +62,7 @@ export function SeasonSimulator({ teams, leagueName }: { teams: Team[]; leagueNa
         </div>
         <button
           type="button"
-          onClick={() => setTable(simulateSeason(teams))}
+          onClick={() => (table ? rerun() : run())}
           className={cx(buttonStyles({ variant: "primary" }), "gap-2")}
         >
           {table ? <RotateCcw size={18} /> : <Play size={18} />}
@@ -73,6 +111,18 @@ export function SeasonSimulator({ teams, leagueName }: { teams: Team[]; leagueNa
               </tbody>
             </table>
           </div>
+          {sharePath && (
+            <div className="mt-3 flex justify-end">
+              <button
+                type="button"
+                onClick={copyTableLink}
+                className="flex items-center gap-1.5 text-caption text-arena-mist underline decoration-arena-line-strong underline-offset-4 transition-colors hover:text-arena-fog"
+              >
+                <Link2 size={14} aria-hidden="true" />
+                {copied ? "Link copied — anyone can replay this season" : `Copy table link (season #${seed})`}
+              </button>
+            </div>
+          )}
         </>
       )}
       <p className="mt-4 text-caption text-arena-smoke">

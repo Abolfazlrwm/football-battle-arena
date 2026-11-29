@@ -7,7 +7,7 @@ import { Link2, Play, RotateCcw } from "lucide-react";
 import type { Team } from "@/types";
 import { simulateMatch, type MatchEvent, type MatchResult } from "@/lib/simulate-match";
 import { buildMatchReport } from "@/lib/match-report";
-import { copyTextToClipboard } from "@/lib/clipboard";
+import { useCopyLink } from "@/lib/use-copy-link";
 import { isSeedValue, mulberry32, randomSeed } from "@/lib/rng";
 import { TeamLogo } from "@/components/teams/team-logo";
 import { buttonStyles } from "@/components/ui/button";
@@ -60,7 +60,7 @@ export function MatchSimulator({
   const [seed, setSeed] = useState<number | null>(initialSeed);
   const [clock, setClock] = useState(0);
   const [revealed, setRevealed] = useState<MatchEvent[]>([]);
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyLink();
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const playingSeedRef = useRef<number | null>(null);
 
@@ -84,7 +84,6 @@ export function MatchSimulator({
       playingSeedRef.current = null;
       setResult(simulateMatch(teamA, teamB, mulberry32(matchSeed)));
       setSeed(matchSeed);
-      setCopied(false);
       setRevealed([]);
       setClock(0);
       setPhase("playing");
@@ -136,14 +135,10 @@ export function MatchSimulator({
     play(randomSeed());
   }
 
-  async function copyLink() {
+  const copyLink = () => {
     if (seed === null) return;
-    const url = `${window.location.origin}${sharePath}?seed=${seed}`;
-    if (await copyTextToClipboard(url)) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  }
+    copy(`${window.location.origin}${sharePath ?? ""}?seed=${seed}`);
+  };
 
   const goalsA = revealed.filter((e) => e.teamId === teamA.id).length;
   const goalsB = revealed.filter((e) => e.teamId === teamB.id).length;
