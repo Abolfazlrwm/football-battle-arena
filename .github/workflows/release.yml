@@ -55,6 +55,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # A re-run or a racing duplicate run must be a no-op, not a 422.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists — nothing to publish."
+            exit 0
+          fi
           if [ -f release-notes.md ]; then
             gh release create "$GITHUB_REF_NAME" \
               --title "Football Battle Arena $GITHUB_REF_NAME" \
