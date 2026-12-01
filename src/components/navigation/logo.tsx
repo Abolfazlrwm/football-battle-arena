@@ -10,7 +10,8 @@ export function Logo() {
     <Link
       href="/"
       className="flex items-center gap-2.5 text-arena-fog"
-      aria-label="Football Battle Arena — home"
+      // Accessible name must contain the visible wordmark ("BATTLEXI").
+      aria-label="BATTLEXI — Football Battle Arena"
     >
       <svg
         width="26"

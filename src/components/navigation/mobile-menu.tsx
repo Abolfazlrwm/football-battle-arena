@@ -24,6 +24,9 @@ export function MobileMenu({
         open ? "opacity-100" : "pointer-events-none opacity-0"
       )}
       aria-hidden={!open}
+      // inert keeps the hidden panel's links out of the tab order and
+      // unclickable — aria-hidden alone leaves them focusable.
+      inert={!open}
     >
       <div className="px-8 pt-8">
         <button

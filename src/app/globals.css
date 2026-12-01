@@ -35,7 +35,8 @@
   /* ---- Text ---- */
   --arena-fog: #f4f5f7;   /* primary text */
   --arena-mist: #9aa0ac;  /* secondary text */
-  --arena-smoke: #5b6270; /* tertiary text / placeholders */
+  --arena-smoke: #7e8799; /* tertiary text / placeholders — tuned for
+                             WCAG AA (>=4.5:1) on every surface token */
 
   /* ---- Lines ---- */
   --arena-line: rgba(244, 245, 247, 0.08);

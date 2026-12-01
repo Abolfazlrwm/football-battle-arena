@@ -82,7 +82,8 @@ export function Navbar() {
             <button
               type="button"
               onClick={search.open}
-              aria-label="Search (Ctrl+K)"
+              // Accessible name must contain the visible shortcut text.
+              aria-label="Search — Ctrl K"
               className="hidden h-9 items-center gap-2 rounded-sm px-2.5 text-arena-mist transition-colors hover:bg-arena-charcoal hover:text-arena-fog sm:flex"
             >
               <Search size={18} strokeWidth={1.75} />

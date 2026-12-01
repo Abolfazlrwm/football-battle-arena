@@ -1,7 +1,14 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { SearchOverlay } from "./search-overlay";
+import dynamic from "next/dynamic";
+
+// The overlay (motion + lucide + a chunk of its own) is code-split and
+// only mounted after the first open — the app's initial JS stays lean.
+const SearchOverlay = dynamic(
+  () => import("./search-overlay").then((m) => ({ default: m.SearchOverlay })),
+  { ssr: false }
+);
 
 interface SearchContextValue {
   open: () => void;
@@ -18,12 +25,25 @@ export function useSearch(): SearchContextValue {
 /** Provides global search state + the Cmd/Ctrl+K shortcut to the whole app. */
 export function SearchProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
+  // Stay unmounted until first use; keep mounted afterwards so the close
+  // animation can play and re-opens are instant.
+  const [hasOpened, setHasOpened] = useState(false);
+
+  function openSearch() {
+    setHasOpened(true);
+    setIsOpen(true);
+  }
+
+  function toggleSearch() {
+    setHasOpened(true);
+    setIsOpen((v) => !v);
+  }
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setIsOpen((v) => !v);
+        toggleSearch();
       }
     }
     window.addEventListener("keydown", onKeyDown);
@@ -31,9 +51,9 @@ export function SearchProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <SearchContext.Provider value={{ open: () => setIsOpen(true) }}>
+    <SearchContext.Provider value={{ open: openSearch }}>
       {children}
-      <SearchOverlay open={isOpen} onClose={() => setIsOpen(false)} />
+      {hasOpened && <SearchOverlay open={isOpen} onClose={() => setIsOpen(false)} />}
     </SearchContext.Provider>
   );
 }

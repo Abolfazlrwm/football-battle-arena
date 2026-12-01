@@ -63,7 +63,9 @@ export function Hero() {
 
         <Container size="wide">
           <div className="grid gap-10 py-12 lg:grid-cols-2 lg:items-center lg:gap-16 lg:py-10">
-            <AnimatePresence mode="wait">
+            {/* initial={false}: the first paint renders fully visible —
+                animating the hero in delayed LCP by ~2s on slow devices. */}
+            <AnimatePresence initial={false} mode="wait">
               <motion.div
                 key={team.id}
                 initial={{ opacity: 0, y: 14 }}
@@ -100,7 +102,7 @@ export function Hero() {
               </motion.div>
             </AnimatePresence>
 
-            <AnimatePresence mode="wait">
+            <AnimatePresence initial={false} mode="wait">
               {captain && (
                 <motion.div
                   key={captain.id}
