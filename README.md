@@ -3,6 +3,7 @@
 [![CI](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/codeql.yml/badge.svg)](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/codeql.yml)
 [![tests](https://img.shields.io/badge/tests-107%20unit%20·%2012%20e2e-brightgreen)](#testing)
+[![Lighthouse](https://img.shields.io/badge/Lighthouse-100%20a11y%20·%20100%20BP%20·%20100%20SEO%20·%2083%20perf-brightgreen)](docs/ARCHITECTURE.md)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -78,6 +79,35 @@ Open http://localhost:3000.
 ```bash
 npm run build
 ```
+
+## Deployment
+
+The site runs on Vercel from `main` with zero configuration — the whole
+product is pre-rendered (84 routes) and the build needs no secrets.
+Canonical URLs, `sitemap.xml`, and `robots.txt` resolve their origin
+from `NEXT_PUBLIC_SITE_URL` when set (see [.env.example](.env.example));
+on Vercel they pick up the injected production URL automatically, and
+local dev falls back to localhost.
+
+To self-host instead, any host that runs Next.js works:
+`npm run build && npm start`. For the error boundaries and manifest to
+serve, keep the standard App Router output — no static-export rewrite
+is required. A full system write-up with diagrams lives in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Roadmap
+
+- Trim hydration blocking time further — main-thread work from the
+  animation library is the one perf area Lighthouse still flags on
+  throttled hardware (everything else measures 100/100/100).
+- Grow the universe: the dataset is built to extend — a new club is one
+  entry in `src/data/teams.ts` + `src/data/captains.ts` plus its WebP
+  crest.
+- Richer match narration on top of `src/lib/match-report.ts` — the
+  goal-event feed and report engine already model openers, equalisers,
+  and go-ahead strikes.
+- An offline-ready PWA layer over the static pages (the web manifest
+  shipped in v1.0.0 is the base).
 
 ## How it was built
 
