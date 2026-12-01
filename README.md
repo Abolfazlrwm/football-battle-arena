@@ -15,7 +15,7 @@
 > by link. The deeper systems work lives in the flagship repos pinned on
 > [my profile](https://github.com/Abolfazlrwm).
 
-**🔴 Live demo: [football-battle-arena.vercel.app](https://football-battle-arena.vercel.app)**
+**🔴 Live demo: [football-battle-arena-chi.vercel.app](https://football-battle-arena-chi.vercel.app)**
 
 A cinematic, premium football website where every club is presented as a
 "Battle Team" led by its captain. Choose your team, meet its captain, and

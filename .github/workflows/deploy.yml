@@ -1,0 +1,38 @@
+name: deploy
+
+# Production deploy to Vercel on every push to main. Token-based CI
+# (secret VERCEL_TOKEN) instead of the Vercel GitHub App, so the
+# pipeline works regardless of app installation scope.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Remote build on Vercel's infra — no local install needed. The
+      # project is resolved from VERCEL_ORG_ID + VERCEL_PROJECT_ID
+      # (the checkout has no .vercel/ directory since it is gitignored).
+      - name: Deploy to Vercel (production)
+        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+      - name: Smoke-check the production domain
+        run: |
+          sleep 10
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://football-battle-arena-chi.vercel.app/)
+          echo "home status: $code"
+          test "$code" = "200"
