@@ -4,6 +4,59 @@ All notable changes to this project are documented in this file. The
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] - 2026-11-29
+
+First stable release: the arena is production-ready — three perfect
+Lighthouse category scores, a fully gated quality pipeline, and
+complete documentation.
+
+### Added
+
+- **Error boundaries** (`error.tsx`, `global-error.tsx`): themed route
+  and root fallbacks with a retry path; error messages are never
+  rendered, only the correlation digest.
+- **Web app manifest** (`manifest.ts`): BATTLEXI identity, arena dark
+  theme, standalone display.
+- **docs/ARCHITECTURE.md**: the layer model, match engine, seed
+  mechanism, design system, and CI/CD pipeline, each with Mermaid
+  diagrams, plus the decision log.
+- README Deployment guide, honest Roadmap, and Lighthouse badge.
+- Root-level relative canonical URLs — every page now canonicalizes to
+  its own URL (the live demo had none).
+
+### Changed
+
+- **Lighthouse (home, production build): performance 60 → 83,
+  accessibility 92 → 100, best-practices 100, SEO 100. LCP 4.7s →
+  0.9s, FCP 2.0s → 0.9s.**
+  - Hero no longer animates on first paint (`initial={false}`) — the
+    headline renders immediately; team switches still animate.
+  - The search overlay code-splits and mounts only after first open.
+  - `--arena-smoke` recalculated to `#7e8799` for WCAG AA on every
+    surface token (was 2.8:1–3.3:1, now ≥4.8:1), keeping the dim
+    hierarchy.
+  - The closed mobile menu is `inert` (links were tabbable behind
+    `aria-hidden`); the logo and search-button accessible names now
+    contain their visible text; nav links got 24px-tall hit targets.
+- **src/lib/site.ts** unifies the site origin (NEXT_PUBLIC_SITE_URL →
+  Vercel's injected production URL → localhost) across layout, sitemap,
+  robots, and manifest — production SEO no longer depends on a
+  manually-set env var.
+
+### Security
+
+- Fixed the one critical npm advisory (cross-spawn command injection,
+  GHSA-ghv9-86vm-4v8m) via lockfile bump; `npm audit` is clean.
+
+### Known issues
+
+- Total blocking time stays ~0.7s on throttled CI hardware from
+  animation hydration — the remaining flagged Lighthouse audits are
+  informational; LCP/FCP measure under 1s.
+- The public demo currently serves an older build: the Vercel–GitHub
+  deploy integration stopped auto-deploying `main` between v0.2.0 and
+  v0.3.0 and needs reconnection (see release notes).
+
 ## [0.4.0] - 2026-11-26
 
 ### Added
