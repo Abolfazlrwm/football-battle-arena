@@ -3,8 +3,9 @@ import { teams } from "@/data/teams";
 import { captains } from "@/data/captains";
 import { battles } from "@/data/battles";
 import { leagues } from "@/data/leagues";
+import { siteOrigin } from "@/lib/site";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const siteUrl = siteOrigin;
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();

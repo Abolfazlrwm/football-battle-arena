@@ -11,13 +11,11 @@ import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/layout/footer";
 import { SearchProvider } from "@/components/search/search-provider";
 
-// Set NEXT_PUBLIC_SITE_URL once deployed (see .env.example) — it's what
-// Open Graph tags, canonical links, robots.txt, and sitemap.xml resolve
-// against. Falls back to localhost so local builds still work.
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-const siteTitle = "Football Battle Arena";
-const siteDescription =
-  "Choose your team, meet its captain, and enter the arena. A cinematic football team universe.";
+// Set NEXT_PUBLIC_SITE_URL to override the origin (see .env.example);
+// on Vercel the injected VERCEL_PROJECT_PRODUCTION_URL is picked up
+// automatically. Falls back to localhost so local builds still work.
+import { siteDescription, siteOrigin, siteTitle } from "@/lib/site";
+const siteUrl = siteOrigin;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -26,6 +24,9 @@ export const metadata: Metadata = {
     template: "Football Battle Arena — %s",
   },
   description: siteDescription,
+  // Relative canonical resolves per route — every page canonicalizes to
+  // its own URL from this single root-level declaration.
+  alternates: { canonical: "./" },
   openGraph: {
     type: "website",
     siteName: siteTitle,
