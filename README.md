@@ -2,9 +2,12 @@
 
 [![CI](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/codeql.yml/badge.svg)](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/codeql.yml)
-[![tests](https://img.shields.io/badge/tests-107%20unit%20·%2012%20e2e-brightgreen)](#testing)
+[![Lighthouse CI](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/lighthouse.yml/badge.svg)](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/lighthouse.yml)
+[![tests](https://img.shields.io/badge/tests-114%20unit%20·%2012%20e2e-brightgreen)](#testing)
+[![security headers](https://img.shields.io/badge/security-CSP%20·%20HSTS%20·%20nosniff-blue)](src/lib/security-headers.ts)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-100%20a11y%20·%20100%20BP%20·%20100%20SEO%20·%2083%20perf-brightgreen)](docs/ARCHITECTURE.md)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)](https://nextjs.org)
+[![Node](https://img.shields.io/badge/node-24%20%28.nvmrc%29-339933?logo=nodedotjs&logoColor=white)](.nvmrc)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
@@ -95,6 +98,14 @@ serve, keep the standard App Router output — no static-export rewrite
 is required. A full system write-up with diagrams lives in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+Production responses carry a strict security-header set — a
+self-origin-only CSP (`frame-ancestors 'none'`), HSTS, `nosniff`,
+framing / referrer / permissions policies — defined and unit-tested in
+[src/lib/security-headers.ts](src/lib/security-headers.ts) and applied
+by `next.config.ts` on production builds only, so dev tooling is
+unaffected. Lighthouse CI re-asserts accessibility, SEO, and
+best-practices ≥ 95 on every PR against the real production build.
+
 ## Roadmap
 
 - Trim hydration blocking time further — main-thread work from the
@@ -133,7 +144,7 @@ table, and the datasets themselves (unique slugs, two-way references,
 on-disk logos, the generated manifest):
 
 ```bash
-npm test               # 107 unit tests
+npm test               # 114 unit tests
 npm run test:coverage  # same suite, gated by coverage thresholds (~97% stmts)
 npm run lint           # ESLint
 npm run typecheck      # tsc --noEmit

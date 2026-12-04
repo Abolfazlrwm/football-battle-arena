@@ -41,7 +41,7 @@ flowchart TD
     end
 
     subgraph quality["Quality gates"]
-        vitest["Vitest (107 unit,<br/>~98% stmts gated)"]
+        vitest["Vitest (114 unit,<br/>~98% stmts gated)"]
         pw["Playwright (12 e2e,<br/>incl. reproducibility block)"]
         ci["CI: lint · typecheck ·<br/>coverage · build · e2e"]
     end

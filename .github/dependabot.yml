@@ -8,3 +8,10 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    # Minor + patch bumps ride together to keep the PR noise down;
+    # majors stay separate because they deserve individual review.
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"

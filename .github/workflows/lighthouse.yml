@@ -1,0 +1,44 @@
+name: lighthouse
+
+# Runs Lighthouse against the production build served by `next start`
+# and hard-gates accessibility / SEO / best-practices at ≥ 95 (the
+# README badge claims 100 for these three). Performance is archived,
+# not gated. Full HTML/JSON reports are uploaded as artifacts.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lighthouse-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - name: Collect and assert Lighthouse scores
+        run: npx --yes @lhci/cli@0.16.1 autorun --config=lighthouserc.mjs
+
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci
+          retention-days: 14
