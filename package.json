@@ -22,11 +22,11 @@
   "dependencies": {
     "@fontsource/big-shoulders-display": "^5.3.0",
     "@fontsource/ibm-plex-sans": "^5.3.0",
-    "lucide-react": "^1.80.0",
+    "lucide-react": "^1.85.0",
     "motion": "^14.14.0",
     "next": "16.4.6",
     "react": "19.3.1",
-    "react-dom": "19.2.8"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
@@ -38,7 +38,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.4.6",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.2",
+    "lint-staged": "^17.6.3",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.12"
