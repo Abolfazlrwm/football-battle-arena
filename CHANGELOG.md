@@ -4,6 +4,47 @@ All notable changes to this project are documented in this file. The
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-04
+
+Security and quality-pipeline hardening: the production site now
+enforces a strict security-header set, Lighthouse is a continuous gate
+instead of a one-time measurement, and dependencies are kept fresh by
+a triaged Dependabot flow.
+
+### Added
+
+- **Strict security headers on every production response**
+  (`src/lib/security-headers.ts`, applied by `next.config.ts`,
+  production builds only): self-origin-only Content-Security-Policy
+  with `frame-ancestors 'none'`, `object-src 'none'`, no external
+  origins and no `unsafe-eval`, plus HSTS (2 years, subdomains),
+  `nosniff`, `X-Frame-Options: DENY`, referrer and permissions
+  policies, and COOP. Guarded by 7 new unit tests
+  (`tests/lib/security-headers.test.ts`); dev tooling is unaffected.
+- **Lighthouse CI workflow** (`lighthouse.yml`): builds the site,
+  serves it with `next start`, and hard-gates accessibility, SEO, and
+  best-practices at ≥ 95 on every push and PR; performance is recorded
+  and archived, not gated. Full reports upload as artifacts.
+- **Token-based production deploy workflow** (`deploy.yml`): every
+  push to `main` deploys to Vercel production via the CLI with
+  encrypted Actions secrets and smoke-checks the domain afterwards —
+  independent of any GitHub App installation.
+- **Dependabot grouping** for npm minor+patch updates (majors stay
+  individually reviewable); `.nvmrc` pins Node 24 to match CI.
+
+### Changed
+
+- Unit suite 107 → 114 tests; README and docs counts and badges
+  updated, new Lighthouse CI / security-headers / Node badges.
+- Dependency refresh merged from triaged Dependabot PRs: grouped
+  minor/patch bumps (lucide-react 1.85, react-dom 19.3,
+  @tailwindcss/postcss 4.3.5, @types/react 19.3.3, eslint, and one
+  more) and workflow-action majors (checkout 7, upload-artifact 7,
+  setup-node 6, codeql-action 4, dependency-review-action 5).
+  `@vitest/coverage-v8` 5.x and `@types/node` 26.x were declined with
+  documented rationale (version-lock to vitest 4; types must track the
+  pinned Node 24 runtime).
+
 ## [1.0.0] - 2026-11-29
 
 First stable release: the arena is production-ready — three perfect
