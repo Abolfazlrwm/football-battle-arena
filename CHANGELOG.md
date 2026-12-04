@@ -94,9 +94,11 @@ complete documentation.
 - Total blocking time stays ~0.7s on throttled CI hardware from
   animation hydration — the remaining flagged Lighthouse audits are
   informational; LCP/FCP measure under 1s.
-- The public demo currently serves an older build: the Vercel–GitHub
-  deploy integration stopped auto-deploying `main` between v0.2.0 and
-  v0.3.0 and needs reconnection (see release notes).
+- **[Resolved in v1.1.0]** The public demo had lagged `main` since the
+  Vercel–GitHub deploy integration stopped auto-deploying between
+  v0.2.0 and v0.3.0; production now deploys on every push to `main`
+  through the token-based `deploy.yml` workflow, and the demo serves
+  the latest release.
 
 ## [0.4.0] - 2026-11-26
 
@@ -218,3 +220,7 @@ complete documentation.
 - 22 Vitest unit tests over the core logic (verdict math, match and
   knockout simulation, season table, classname utility) and a
   lint/test/build CI pipeline.
+
+[unreleased]: https://github.com/Abolfazlrwm/football-battle-arena/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Abolfazlrwm/football-battle-arena/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/Abolfazlrwm/football-battle-arena/releases/tag/v1.0.0

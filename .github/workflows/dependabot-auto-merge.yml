@@ -1,0 +1,28 @@
+name: dependabot-auto-merge
+
+# Auto-merge is deliberately scoped: only Dependabot's *grouped*
+# minor-and-patch npm PRs are queued for squash-merge, and only after
+# every required status check (lint, typecheck, unit, build, e2e,
+# CodeQL) and the Lighthouse gate pass via branch protection. Major
+# bumps and GitHub Actions majors stay manual — version-lock and
+# runtime-parity rules (e.g. @vitest/coverage-v8 ↔ vitest,
+# @types/node ↔ .nvmrc) can only be judged by a human.
+
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    if: >-
+      github.actor == 'dependabot[bot]' &&
+      contains(github.event.pull_request.title, 'minor-and-patch')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Queue auto-merge (squash)
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
