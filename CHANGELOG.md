@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Security
+
+- Expand the security policy with the actual client-side threat model, supported release line, browser storage boundary, and deployment-secret handling.
+
+### CI
+
+- Run `npm audit --audit-level=high` in the main CI workflow so known dependency advisories are checked on pushes as well as pull requests.
+
 All notable changes to this project are documented in this file. The
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and versions follow [Semantic Versioning](https://semver.org/).
