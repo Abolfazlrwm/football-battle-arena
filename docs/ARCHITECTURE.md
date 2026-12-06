@@ -41,8 +41,8 @@ flowchart TD
     end
 
     subgraph quality["Quality gates"]
-        vitest["Vitest (159 unit,<br/>~98% stmts gated)"]
-        pw["Playwright (22 e2e,<br/>incl. reproducibility block)"]
+        vitest["Vitest (179 unit,<br/>~98% stmts gated)"]
+        pw["Playwright (23 e2e,<br/>incl. reproducibility block)"]
         ci["CI: lint · typecheck ·<br/>coverage · build · e2e"]
     end
 
@@ -86,6 +86,8 @@ On top of that single primitive:
 | Knockout tie | `simulateKnockout` | regular time + ET + penalties |
 | Season table | `lib/league.ts` | full home-and-away round-robin |
 | Arena Cup | `lib/tournament.ts` | bracket draw + knockout ties |
+| Match stats | `lib/match-stats.ts` | possession, shots, xG — from an *independent* seeded stream |
+| Share cards | `lib/share-card.ts` → `components/og` | pure card models rendered by `next/og` at build time |
 
 ## Reproducibility (seeds)
 

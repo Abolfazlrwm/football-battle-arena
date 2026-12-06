@@ -3,7 +3,7 @@
 [![CI](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/codeql.yml/badge.svg)](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/codeql.yml)
 [![Lighthouse CI](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/lighthouse.yml/badge.svg)](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/lighthouse.yml)
-[![tests](https://img.shields.io/badge/tests-159%20unit%20·%2022%20e2e-brightgreen)](#testing)
+[![tests](https://img.shields.io/badge/tests-179%20unit%20·%2023%20e2e-brightgreen)](#testing)
 [![security headers](https://img.shields.io/badge/security-CSP%20·%20HSTS%20·%20nosniff-blue)](src/lib/security-headers.ts)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-100%20a11y%20·%20100%20BP%20·%20100%20SEO%20·%2083%20perf-brightgreen)](docs/ARCHITECTURE.md)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)](https://nextjs.org)
@@ -38,6 +38,13 @@ teams and captains instead of characters, and a visual comparison system
 instead of an AI judge.
 
 <p align="center"><img src="assets/demo.gif" alt="demo" width="100%"></p>
+
+### Built to be shared
+
+| Every page unfurls with its own preview card | Every finished match has a full stat sheet |
+|---|---|
+| ![Generated battle preview card](docs/screenshots/share-card-battle.png) | ![Match stats panel](docs/screenshots/match-stats.png) |
+| 69 club, captain, league and battle pages each ship a prerendered 1200×630 Open Graph image in the club's colours (`opengraph-image.tsx` + `next/og`). | Possession, shots, shots on target and expected goals, drawn from a separate seeded stream, so the stats replay with the link and can never change the score. |
 
 
 ## Stack
@@ -148,12 +155,12 @@ replays, and the datasets themselves (unique slugs, two-way references,
 on-disk logos, the generated manifest):
 
 ```bash
-npm test               # 159 unit tests
+npm test               # 179 unit tests
 npm run test:coverage  # same suite, gated by coverage thresholds (~97% stmts)
 npm run lint           # ESLint
 npm run typecheck      # tsc --noEmit
 npm run build          # production build
-npm run test:e2e       # 22 Playwright tests (build first)
+npm run test:e2e       # 23 Playwright tests (build first)
 ```
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, coverage-gated unit
