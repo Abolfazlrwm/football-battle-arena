@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { teams } from "@/data/teams";
 import { getFeaturedBattles } from "@/data/battles";
+import { resolveMatchup } from "@/lib/matchup";
 import { Container } from "@/components/ui/container";
 import { BattleComparator } from "@/components/battles/battle-comparator";
 import { FeaturedBattleCard } from "@/components/battles/featured-battle-card";
@@ -13,12 +14,12 @@ export const metadata: Metadata = {
 export default async function BattlesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ a?: string; b?: string }>;
+  searchParams: Promise<{ a?: string | string[]; b?: string | string[] }>;
 }) {
   const { a, b } = await searchParams;
-  const valid = (id?: string) => (id && teams.some((t) => t.id === id) ? id : undefined);
-  const defaultAId = valid(a);
-  const defaultBId = valid(b) !== defaultAId ? valid(b) : undefined;
+  // Untrusted query values → a valid pair of two *different* clubs.
+  const first = (v?: string | string[]) => (Array.isArray(v) ? v[0] : v);
+  const matchup = resolveMatchup(teams, first(a), first(b));
   const featured = getFeaturedBattles();
 
   return (
@@ -31,7 +32,7 @@ export default async function BattlesPage({
           arena&rsquo;s own ratings — not a real match prediction.
         </p>
         <div className="mt-10">
-          <BattleComparator teams={teams} defaultAId={defaultAId} defaultBId={defaultBId} />
+          <BattleComparator teams={teams} defaultAId={matchup?.aId} defaultBId={matchup?.bId} />
         </div>
       </Container>
 

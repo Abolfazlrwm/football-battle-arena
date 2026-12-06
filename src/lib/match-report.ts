@@ -19,7 +19,11 @@ function ordinal(n: number): string {
   return `${n}th`;
 }
 
-/** One clause per goal, phased by what the score actually was afterwards. */
+/**
+ * One clause per goal, phrased by what the goal actually did to the
+ * scoreline: an opener, an equaliser, a go-ahead strike, a goal that
+ * stretches an existing lead, or a consolation that only pulls one back.
+ */
 function goalPhrases(teamA: Team, teamB: Team, result: MatchResult): string[] {
   let a = 0;
   let b = 0;
@@ -28,13 +32,16 @@ function goalPhrases(teamA: Team, teamB: Team, result: MatchResult): string[] {
     if (isA) a += 1;
     else b += 1;
     const scorer = isA ? teamA.shortName : teamB.shortName;
-    const other = isA ? teamB.shortName : teamA.shortName;
     const score = `${a}–${b}`;
-    if (a === b) return `${scorer} levelled at ${score} in the ${ordinal(event.minute)} minute`;
-    const leading = isA ? a > b : b > a;
-    if (leading && (isA ? a === 1 : b === 1)) return `${scorer} drew first blood in the ${ordinal(event.minute)} minute`;
-    if (leading) return `${scorer} nudged ahead ${score} in the ${ordinal(event.minute)} minute`;
-    return `${other} briefly in front before ${scorer} answered ${score} in the ${ordinal(event.minute)} minute`;
+    const when = `in the ${ordinal(event.minute)} minute`;
+    const scorerGoals = isA ? a : b;
+    const lead = isA ? a - b : b - a;
+
+    if (lead === 0) return `${scorer} levelled at ${score} ${when}`;
+    if (lead < 0) return `${scorer} pulled one back to make it ${score} ${when}`;
+    if (lead === 1 && scorerGoals === 1) return `${scorer} drew first blood ${when}`;
+    if (lead === 1) return `${scorer} nudged ahead ${score} ${when}`;
+    return `${scorer} stretched the lead to ${score} ${when}`;
   });
 }
 

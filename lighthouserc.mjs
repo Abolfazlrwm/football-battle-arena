@@ -3,7 +3,7 @@
 // categories the README badge claims, and archives full reports as
 // workflow artifacts (filesystem target — nothing leaves the runner).
 /** @type {import('@lhci/cli').UserConfig} */
-export default {
+const lighthouseConfig = {
   ci: {
     collect: {
       startServerCommand: "npm run start",
@@ -34,3 +34,5 @@ export default {
     },
   },
 };
+
+export default lighthouseConfig;

@@ -41,8 +41,8 @@ flowchart TD
     end
 
     subgraph quality["Quality gates"]
-        vitest["Vitest (114 unit,<br/>~98% stmts gated)"]
-        pw["Playwright (12 e2e,<br/>incl. reproducibility block)"]
+        vitest["Vitest (179 unit,<br/>~98% stmts gated)"]
+        pw["Playwright (23 e2e,<br/>incl. reproducibility block)"]
         ci["CI: lint · typecheck ·<br/>coverage · build · e2e"]
     end
 
@@ -86,6 +86,8 @@ On top of that single primitive:
 | Knockout tie | `simulateKnockout` | regular time + ET + penalties |
 | Season table | `lib/league.ts` | full home-and-away round-robin |
 | Arena Cup | `lib/tournament.ts` | bracket draw + knockout ties |
+| Match stats | `lib/match-stats.ts` | possession, shots, xG — from an *independent* seeded stream |
+| Share cards | `lib/share-card.ts` → `components/og` | pure card models rendered by `next/og` at build time |
 
 ## Reproducibility (seeds)
 
@@ -100,9 +102,23 @@ flowchart LR
     S --> R["identical result for every visitor"]
 ```
 
-The Playwright suite pins this guarantee end-to-end: seeded URLs are
-reloaded in a real browser and must reproduce the same scoreline,
-champion, and league table.
+Share URLs are built in `lib/matchup.ts`: `withSeed()` adds the seed to
+any canonical path (a curated battle, a league, or a freeform
+`/battles?a=…&b=…` pairing), and `resolveMatchup()` turns untrusted
+`?a=`/`?b=` values into two distinct, known clubs.
+
+Two layers pin the guarantee:
+
+- **Golden replays** (`tests/lib/golden-replays.test.ts`) assert the exact
+  output of representative match, knockout, season, and cup seeds as
+  captured from the v1.1.0 engine. Any change to the draw order fails CI,
+  so previously shared links keep replaying identically.
+- **Playwright** reloads seeded URLs in a real browser and must reproduce
+  the same scoreline, champion, and league table.
+
+The engine also stays total under degenerate injected RNGs (e.g. a
+constant stub): goal sampling, goal-minute placement, and sudden death
+are bounded with deterministic fallbacks that a real RNG never reaches.
 
 ## Design system
 

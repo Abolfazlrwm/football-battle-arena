@@ -1,12 +1,16 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { Check, Link2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeftRight, ArrowRight, Check, Link2 } from "lucide-react";
 import type { Captain, Team } from "@/types";
 import { leagues } from "@/data/leagues";
+import { battles } from "@/data/battles";
 import { getCaptainByTeamId } from "@/data/captains";
 import { buildAccentVars } from "@/lib/color";
 import { RADAR_AXES, radarValues } from "@/lib/league";
+import { findCuratedBattle, matchupPath, resolveMatchup } from "@/lib/matchup";
+import { useCopyLink } from "@/lib/use-copy-link";
 import { cx } from "@/lib/cx";
 import { buttonStyles } from "@/components/ui/button";
 import { TeamLogo } from "@/components/teams/team-logo";
@@ -70,9 +74,14 @@ export function BattleComparator({
   defaultAId?: string;
   defaultBId?: string;
 }) {
-  const [aId, setAId] = useState(defaultAId ?? teams[0]?.id);
-  const [bId, setBId] = useState(defaultBId ?? teams[1]?.id);
-  const [copied, setCopied] = useState(false);
+  // resolveMatchup guarantees two distinct, known clubs whatever props arrive.
+  const initial = resolveMatchup(teams, defaultAId, defaultBId);
+  const [aId, setAId] = useState(initial?.aId ?? "");
+  const [bId, setBId] = useState(initial?.bId ?? "");
+  // A ?seed= in the URL belongs to the pairing the page was opened with;
+  // once the user picks a different pair it must not replay.
+  const [pairingChanged, setPairingChanged] = useState(false);
+  const { copied, copy } = useCopyLink();
 
   const teamA = teams.find((t) => t.id === aId) ?? teams[0];
   const teamB = teams.find((t) => t.id === bId) ?? teams[1];
@@ -80,24 +89,23 @@ export function BattleComparator({
   const captainB = getCaptainByTeamId(teamB.id);
   const accentA = buildAccentVars(teamA.colors)["--accent"];
   const accentB = buildAccentVars(teamB.colors)["--accent"];
+  const sharePath = matchupPath({ aId: teamA.id, bId: teamB.id });
+  const curated = findCuratedBattle(battles, { aId: teamA.id, bId: teamB.id });
 
-  const select = (side: "a" | "b", id: string) => {
-    const nextA = side === "a" ? id : teamA.id;
-    const nextB = side === "b" ? id : teamB.id;
-    if (side === "a") setAId(id); else setBId(id);
-    setCopied(false);
-    window.history.replaceState(null, "", `?a=${nextA}&b=${nextB}`);
+  /** Commit a new pairing to state and to the address bar (a fresh pairing drops any old seed). */
+  const commit = (nextA: string, nextB: string) => {
+    setAId(nextA);
+    setBId(nextB);
+    setPairingChanged(true);
+    window.history.replaceState(null, "", matchupPath({ aId: nextA, bId: nextB }));
   };
 
-  const share = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* clipboard unavailable: the address bar already holds the link */
-    }
-  };
+  const select = (side: "a" | "b", id: string) =>
+    side === "a" ? commit(id, teamB.id) : commit(teamA.id, id);
+
+  const swap = () => commit(teamB.id, teamA.id);
+
+  const share = () => copy(`${window.location.origin}${sharePath}`);
 
   return (
     <div>
@@ -112,11 +120,21 @@ export function BattleComparator({
         <TeamSummary team={teamB} captain={captainB} align="left" />
       </div>
 
-      <div className="mt-5 flex justify-center">
-        <button type="button" onClick={share} className={cx(buttonStyles({ variant: "ghost", size: "sm" }), "gap-2")}>
-          {copied ? <Check size={16} /> : <Link2 size={16} />}
-          {copied ? "Link copied" : "Copy link to this matchup"}
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <button type="button" onClick={swap} className={cx(buttonStyles({ variant: "ghost", size: "sm" }), "gap-2")}>
+          <ArrowLeftRight size={16} aria-hidden="true" />
+          Swap sides
         </button>
+        <button type="button" onClick={share} className={cx(buttonStyles({ variant: "ghost", size: "sm" }), "gap-2")}>
+          {copied ? <Check size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
+          <span aria-live="polite">{copied ? "Link copied" : "Copy link to this matchup"}</span>
+        </button>
+        {curated && (
+          <Link href={`/battles/${curated.slug}`} className={cx(buttonStyles({ variant: "ghost", size: "sm" }), "gap-2")}>
+            {curated.tagline}: full page
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        )}
       </div>
 
       <div className="mt-6">
@@ -125,7 +143,15 @@ export function BattleComparator({
 
       <div className="mt-8">
         <Suspense fallback={null}>
-          <MatchSimulator key={`${teamA.id}-${teamB.id}`} teamA={teamA} teamB={teamB} accentA={accentA} accentB={accentB} />
+          <MatchSimulator
+            key={`${teamA.id}-${teamB.id}`}
+            teamA={teamA}
+            teamB={teamB}
+            accentA={accentA}
+            accentB={accentB}
+            sharePath={sharePath}
+            replayFromUrl={!pairingChanged}
+          />
         </Suspense>
       </div>
 

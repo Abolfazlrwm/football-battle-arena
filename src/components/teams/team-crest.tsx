@@ -1,4 +1,5 @@
 import { contrastColor } from "@/lib/color";
+import { crestInitials } from "@/lib/share-card";
 import type { Team } from "@/types";
 
 /**
@@ -10,16 +11,6 @@ import type { Team } from "@/types";
  * every call site reads from here, so it's a one-file change.
  */
 
-function initialsFor(team: Pick<Team, "shortName">): string {
-  const words = team.shortName.split(/\s+/).filter(Boolean);
-  if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
-  return words
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 3)
-    .toUpperCase();
-}
-
 export function TeamCrest({
   team,
   size = 40,
@@ -29,7 +20,7 @@ export function TeamCrest({
   size?: number;
   className?: string;
 }) {
-  const initials = initialsFor(team);
+  const initials = crestInitials(team);
   const textColor = contrastColor(team.colors.primary);
 
   return (

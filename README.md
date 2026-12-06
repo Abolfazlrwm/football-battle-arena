@@ -3,7 +3,7 @@
 [![CI](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/codeql.yml/badge.svg)](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/codeql.yml)
 [![Lighthouse CI](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/lighthouse.yml/badge.svg)](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/lighthouse.yml)
-[![tests](https://img.shields.io/badge/tests-114%20unit%20·%2012%20e2e-brightgreen)](#testing)
+[![tests](https://img.shields.io/badge/tests-179%20unit%20·%2023%20e2e-brightgreen)](#testing)
 [![security headers](https://img.shields.io/badge/security-CSP%20·%20HSTS%20·%20nosniff-blue)](src/lib/security-headers.ts)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-100%20a11y%20·%20100%20BP%20·%20100%20SEO%20·%2083%20perf-brightgreen)](docs/ARCHITECTURE.md)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)](https://nextjs.org)
@@ -38,6 +38,13 @@ teams and captains instead of characters, and a visual comparison system
 instead of an AI judge.
 
 <p align="center"><img src="assets/demo.gif" alt="demo" width="100%"></p>
+
+### Built to be shared
+
+| Every page unfurls with its own preview card | Every finished match has a full stat sheet |
+|---|---|
+| ![Generated battle preview card](docs/screenshots/share-card-battle.png) | ![Match stats panel](docs/screenshots/match-stats.png) |
+| 69 club, captain, league and battle pages each ship a prerendered 1200×630 Open Graph image in the club's colours (`opengraph-image.tsx` + `next/og`). | Possession, shots, shots on target and expected goals, drawn from a separate seeded stream, so the stats replay with the link and can never change the score. |
 
 
 ## Stack
@@ -132,7 +139,10 @@ Poisson draw over an attack-vs-defense expected-goals model, all four
 engines (match, knockout, season, cup bracket) run on an injectable RNG,
 and a seeded `mulberry32` stream makes every result reproducible — which
 is what turns a simulation into a shareable artifact: `/battles/…?seed=`
-replays the exact same match for anyone. See the About page on the site,
+replays the exact same match for anyone — for curated battles and for any
+freeform pairing (`/battles?a=lyon&b=liverpool&seed=2468`). A golden-replay
+test suite pins the exact output of representative seeds, so an engine
+change can never silently alter a link that was already shared. See the About page on the site,
 or `src/lib/simulate-match.ts` and `src/lib/rng.ts` for the implementation.
 
 ## Testing
@@ -140,16 +150,17 @@ or `src/lib/simulate-match.ts` and `src/lib/rng.ts` for the implementation.
 Unit tests (Vitest) cover the pure core — the battle verdict math, the
 Poisson match simulator and knockout odds, the tournament bracket, the
 accent-color system, formation geometry, the search index, the season
-table, and the datasets themselves (unique slugs, two-way references,
+table, matchup/share-URL resolution, site-origin parsing, golden seeded
+replays, and the datasets themselves (unique slugs, two-way references,
 on-disk logos, the generated manifest):
 
 ```bash
-npm test               # 114 unit tests
+npm test               # 179 unit tests
 npm run test:coverage  # same suite, gated by coverage thresholds (~97% stmts)
 npm run lint           # ESLint
 npm run typecheck      # tsc --noEmit
 npm run build          # production build
-npm run test:e2e       # 12 Playwright tests (build first)
+npm run test:e2e       # 23 Playwright tests (build first)
 ```
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, coverage-gated unit
@@ -159,7 +170,13 @@ dependencies on PRs go through dependency review.
 
 The e2e suite includes a reproducibility block: seeded URLs are reloaded
 in a real browser and must replay the identical scoreline, champion, and
-league table — the same guarantee users get from share links.
+league table — the same guarantee users get from share links. A second
+block covers freeform matchups (seeded links, swap, stale-seed handling)
+and keyboard use of the search palette (combobox keys, focus trap).
+
+If `npx playwright install` cannot reach the browser CDN (corporate or
+filtered networks), run the suite in an installed browser instead:
+`PLAYWRIGHT_CHANNEL=msedge npm run test:e2e` (or `chrome`).
 
 ## Visual assets
 
@@ -204,7 +221,7 @@ two files; add its `{slug}.webp` to `public/logos/` when you have the logo.
 |---|---|
 | `/leagues`, `/leagues/[slug]` | League hubs: average ratings, clubs ranked, and a **season simulator** (full home-and-away table) |
 | `/tournament` | **Arena Cup**: seeded or random 8/16-club knockout with extra time and penalties |
-| `/battles` | Any two clubs: verdict, playable match, **Arena Odds** (2,000-run Monte-Carlo), radar chart. The URL is shareable (`?a=napoli&b=juventus`) |
+| `/battles` | Any two clubs: verdict, playable match, **Arena Odds** (2,000-run Monte-Carlo), radar chart, swap sides. The URL is shareable (`?a=napoli&b=juventus`), and a finished match adds its seed (`&seed=…`) so the link replays it exactly |
 | `/rankings` | Sortable by rating / attack / midfield / defense / trophies, filterable by country |
 
 All results are simulated from the arena's own illustrative ratings (`src/lib/simulate-match.ts`:

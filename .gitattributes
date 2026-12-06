@@ -1,0 +1,14 @@
+# Normalize line endings in the repository to LF (matching .editorconfig),
+# whatever the contributor's OS or core.autocrlf setting — so a Windows
+# checkout can never turn a one-line change into a whole-file diff.
+* text=auto eol=lf
+
+# Binary assets: never touch.
+*.png binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.jpg binary
+*.jpeg binary
+*.woff binary
+*.woff2 binary

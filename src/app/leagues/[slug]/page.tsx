@@ -17,7 +17,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const league = getLeagueBySlug(slug);
   if (!league) return {};
-  return { title: league.name, description: league.description, openGraph: { title: league.name, description: league.description } };
+  return {
+    title: league.name,
+    description: league.description,
+    openGraph: { title: league.name, description: league.description },
+    twitter: { card: "summary_large_image", title: league.name, description: league.description },
+  };
 }
 
 export default async function LeaguePage({ params }: { params: Promise<{ slug: string }> }) {
