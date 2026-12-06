@@ -33,6 +33,15 @@ export interface MatchResult {
   outcome: "A" | "B" | "DRAW";
 }
 
+/**
+ * Hard ceiling on one side's goals in a single draw. With lambda capped
+ * at 5, P(more than 30 goals) is below 1e-12, so a real RNG never hits
+ * it — it only stops a degenerate RNG (one stuck near 1) from spinning
+ * for millions of iterations. Keeping it at 30 also guarantees at most
+ * 60 goals per match, so a free goal minute always exists (see below).
+ */
+const MAX_GOALS_PER_SIDE = 30;
+
 /** Knuth's algorithm — simple, well-known Poisson sampler. */
 function samplePoisson(lambda: number, rng: Rng): number {
   const limit = Math.exp(-lambda);
@@ -41,9 +50,21 @@ function samplePoisson(lambda: number, rng: Rng): number {
   do {
     k += 1;
     p *= rng();
-  } while (p > limit);
+  } while (p > limit && k <= MAX_GOALS_PER_SIDE);
   return k - 1;
 }
+
+/**
+ * Rejection-sampling attempts before falling back to a deterministic
+ * probe. A real RNG needs a handful at most; the fallback exists so a
+ * stuck RNG (e.g. a constant stub in a test) cannot loop forever. The
+ * draw sequence is unchanged for every realistic seed, so previously
+ * shared links still replay exactly (see tests/lib/golden-replays).
+ */
+const MAX_MINUTE_ATTEMPTS = 200;
+
+/** Shoot-out rounds of sudden death before a deterministic decision. */
+const MAX_SUDDEN_DEATH_ROUNDS = 100;
 
 const BASELINE_GOALS = 1.35;
 const STRENGTH_DIVISOR = 35;
@@ -63,10 +84,17 @@ export function simulateMatch(teamA: Team, teamB: Team, rng: Rng = Math.random):
 
   const usedMinutes = new Set<number>();
   function randomMinute(): number {
-    let minute: number;
+    let minute = 1;
+    let attempts = 0;
     do {
       minute = 1 + Math.floor(rng() * 90);
-    } while (usedMinutes.has(minute));
+      attempts += 1;
+    } while (usedMinutes.has(minute) && attempts < MAX_MINUTE_ATTEMPTS);
+    // Degenerate RNG: walk forward to the next free minute (one always
+    // exists — at most 60 goals against 90 minutes).
+    for (let step = 0; usedMinutes.has(minute) && step < 90; step++) {
+      minute = (minute % 90) + 1;
+    }
     usedMinutes.add(minute);
     return minute;
   }
@@ -132,9 +160,16 @@ export function simulateKnockout(teamA: Team, teamB: Team, rng: Rng = Math.rando
     if (rng() < pA) a += 1;
     if (rng() < pB) b += 1;
   }
-  while (a === b) {
+  for (let round = 0; a === b && round < MAX_SUDDEN_DEATH_ROUNDS; round++) {
     if (rng() < pA) a += 1;
     if (rng() < pB) b += 1;
+  }
+  // Only reachable with a stuck RNG (a real one ends sudden death within
+  // 100 rounds with probability 1 − 1e-20): the higher-rated side, or
+  // team A on equal ratings, converts the decisive kick.
+  if (a === b) {
+    if (teamB.stats.overall > teamA.stats.overall) b += 1;
+    else a += 1;
   }
   return {
     teamAGoals: reg.teamAGoals,

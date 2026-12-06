@@ -148,3 +148,46 @@ describe("simulateMany", () => {
     expect(odds.topScorelines[0].score).toMatch(/^\d+–\d+$/);
   });
 });
+
+/**
+ * Robustness against degenerate RNGs. The engine accepts any injected
+ * generator; in v1.1.0 a constant one (a common test stub) hung the
+ * goal-minute sampler and the penalty shoot-out forever.
+ */
+describe("degenerate RNGs terminate", () => {
+  const constant = (v: number) => () => v;
+
+  it("places colliding goals on distinct minutes with a constant RNG", () => {
+    const r = simulateMatch(giant, underdog, constant(0.5));
+    const minutes = r.events.map((e) => e.minute);
+    expect(r.events).toHaveLength(r.teamAGoals + r.teamBGoals);
+    expect(new Set(minutes).size).toBe(minutes.length);
+    for (const minute of minutes) {
+      expect(minute).toBeGreaterThanOrEqual(1);
+      expect(minute).toBeLessThanOrEqual(90);
+    }
+  });
+
+  it("caps goals per side for an RNG stuck just below 1", () => {
+    const r = simulateMatch(giant, underdog, constant(0.999999));
+    expect(r.teamAGoals).toBeLessThanOrEqual(30);
+    expect(r.teamBGoals).toBeLessThanOrEqual(30);
+    expect(new Set(r.events.map((e) => e.minute)).size).toBe(r.events.length);
+  });
+
+  it("decides a shoot-out where every kick scores", () => {
+    const r = simulateKnockout(giant, underdog, constant(0));
+    expect(r.decidedBy).toBe("penalties");
+    expect(r.penalties!.a).not.toBe(r.penalties!.b);
+    expect([giant.id, underdog.id]).toContain(r.winnerId);
+  });
+
+  it("awards a stuck shoot-out to the higher-rated side, else team A", () => {
+    const strong = makeTeam("strong", [90, 90, 90, 90]);
+    const weak = makeTeam("weak", [70, 70, 70, 70]);
+    expect(simulateKnockout(weak, strong, constant(0)).winnerId).toBe("strong");
+    const twin = makeTeam("twin", [80, 80, 80, 80]);
+    const other = makeTeam("other", [80, 80, 80, 80]);
+    expect(simulateKnockout(twin, other, constant(0)).winnerId).toBe("twin");
+  });
+});
