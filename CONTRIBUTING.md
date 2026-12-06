@@ -28,7 +28,8 @@ npm run typecheck      # tsc --noEmit
 npm test               # vitest unit tests
 npm run test:coverage  # unit tests, gated by coverage thresholds
 npm run build          # production build
-npm run test:e2e       # Playwright smoke suite (run `npm run build` first)
+npm run test:e2e       # Playwright suite (run `npm run build` first;
+                       # PLAYWRIGHT_CHANNEL=msedge uses an installed browser)
 npm run verify         # lint + typecheck + coverage in one go
 ```
 
