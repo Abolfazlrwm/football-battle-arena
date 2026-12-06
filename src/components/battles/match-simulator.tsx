@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Link2, Play, RotateCcw } from "lucide-react";
+import { FastForward, Link2, Play, RotateCcw } from "lucide-react";
 import type { Team } from "@/types";
 import { simulateMatch, type MatchEvent, type MatchResult } from "@/lib/simulate-match";
 import { buildMatchReport } from "@/lib/match-report";
 import { useCopyLink } from "@/lib/use-copy-link";
 import { isSeedValue, mulberry32, randomSeed } from "@/lib/rng";
+import { withSeed } from "@/lib/matchup";
 import { TeamLogo } from "@/components/teams/team-logo";
 import { buttonStyles } from "@/components/ui/button";
 import { cx } from "@/lib/cx";
@@ -35,6 +36,7 @@ export function MatchSimulator({
   accentA,
   accentB,
   sharePath,
+  replayFromUrl = true,
 }: {
   teamA: Team;
   teamB: Team;
@@ -44,12 +46,16 @@ export function MatchSimulator({
    * Only then can a seed link resolve to a stable page, so the share
    * button appears only when it's provided. */
   sharePath?: string;
+  /** Honour a `?seed=` in the URL on mount (default). Turned off once the
+   * host page switches to a pairing the URL seed was not made for. */
+  replayFromUrl?: boolean;
 }) {
   const searchParams = useSearchParams();
   // A shared link replays its match: the seed and the result are part of
   // the initial render (no setState-in-effect cascade), and the clock
   // timer below starts from an effect.
   const [initialSeed] = useState(() => {
+    if (!replayFromUrl) return null;
     const s = searchParams.get("seed");
     return isSeedValue(s) ? Number(s) : null;
   });
@@ -135,9 +141,18 @@ export function MatchSimulator({
     play(randomSeed());
   }
 
+  /** Jump straight to the final whistle — same result, no clock. */
+  function skipToFullTime() {
+    if (phase !== "playing" || !result) return;
+    clearTimer();
+    setClock(90);
+    setRevealed(result.events);
+    setPhase("finished");
+  }
+
   const copyLink = () => {
-    if (seed === null) return;
-    copy(`${window.location.origin}${sharePath ?? ""}?seed=${seed}`);
+    if (seed === null || !sharePath) return;
+    copy(`${window.location.origin}${withSeed(sharePath, seed)}`);
   };
 
   const goalsA = revealed.filter((e) => e.teamId === teamA.id).length;
@@ -286,6 +301,13 @@ export function MatchSimulator({
         </AnimatePresence>
       </div>
 
+      {/* Screen readers hear the final result once, without the per-minute clock noise. */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {phase === "finished" && result
+          ? `Full time: ${teamA.shortName} ${result.teamAGoals}, ${teamB.shortName} ${result.teamBGoals}.`
+          : ""}
+      </p>
+
       {phase === "finished" && result && (
         <div className="mt-4 border-t border-arena-line pt-4 text-center">
           <p className="text-display-sm" style={{ color: winnerAccent }}>
@@ -316,12 +338,24 @@ export function MatchSimulator({
             className="flex items-center gap-1.5 text-caption text-arena-mist underline decoration-arena-line-strong underline-offset-4 transition-colors hover:text-arena-fog"
           >
             <Link2 size={14} aria-hidden="true" />
-            {copied ? "Link copied — anyone can replay this match" : "Copy match link"}
+            <span aria-live="polite">
+              {copied ? "Link copied — anyone can replay this match" : "Copy match link"}
+            </span>
           </button>
         </div>
       )}
 
-      <div className="mt-5 flex justify-center">
+      <div className="mt-5 flex flex-wrap justify-center gap-3">
+        {phase === "playing" && (
+          <button
+            type="button"
+            onClick={skipToFullTime}
+            className={cx(buttonStyles({ variant: "secondary" }), "gap-2")}
+          >
+            <FastForward size={18} aria-hidden="true" />
+            Skip to full time
+          </button>
+        )}
         <button
           type="button"
           onClick={start}
