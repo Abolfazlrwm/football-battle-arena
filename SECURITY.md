@@ -4,8 +4,8 @@
 
 | Version | Supported |
 | --- | :---: |
-| `1.1.x` | Yes — current release line |
-| `< 1.1.0` | No — upgrade to the current release |
+| `1.2.x` | Yes — current release line |
+| `< 1.2.0` | No — upgrade to the current release |
 
 ## Application scope
 

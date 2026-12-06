@@ -1,18 +1,106 @@
 # Changelog
 
-## [Unreleased]
-
-### Security
-
-- Expand the security policy with the actual client-side threat model, supported release line, browser storage boundary, and deployment-secret handling.
-
-### CI
-
-- Run `npm audit --audit-level=high` in the main CI workflow so known dependency advisories are checked on pushes as well as pull requests.
-
 All notable changes to this project are documented in this file. The
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [1.2.0] - 2026-12-06
+
+A share-first upgrade with correctness hardening. Every page now unfurls
+with its own generated preview card, every finished match gets a full
+stat sheet, and any pairing can share a seeded replay. Every link shared
+before this release still replays exactly; golden-replay tests captured
+from the v1.1.0 engine now enforce that.
+
+### Added
+
+- **A generated social preview card for every detail page.** All 69 club,
+  captain, league, and battle pages now have their own 1200×630 Open
+  Graph / Twitter image, drawn in the club's colours and brand fonts:
+  a VS card with the arena verdict for battles, a ratings card for clubs,
+  an attribute card for captains, and a club line-up for leagues. Cards
+  are prerendered at build time with Next.js's native `opengraph-image`
+  and `next/og`. The content comes from pure, unit-tested view models
+  (`src/lib/share-card.ts`).
+- **Full-time match stats.** Every finished match shows possession,
+  shots, shots on target, and expected goals. They come from a separate
+  RNG stream derived from the seed, so they replay with the link and can
+  never change a scoreline. They are also consistent with the result:
+  shots ≥ shots on target ≥ goals, and possession sums to 100.
+- **Seeded share links for any matchup.** The freeform comparator on
+  `/battles` now offers "Copy match link" after the final whistle, and the
+  URL (`/battles?a=…&b=…&seed=…`) replays the identical match for anyone.
+  Before this, only the 15 curated battles could share a seeded match.
+- **Swap sides** on the comparator, and a link to the curated battle page
+  when the chosen pair has one (e.g. "El Clásico: full page").
+- **Skip to full time** during match playback (same result, no clock).
+- Screen readers now hear the final score once when a match ends, and the
+  search palette announces its live result count.
+- `PLAYWRIGHT_CHANNEL` lets the e2e suite run in an installed browser
+  (`msedge`, `chrome`) on networks where the Chromium download is blocked.
+- `.gitattributes` enforces LF line endings in the repository.
+
+### Fixed
+
+- **No link preview on 69 pages:** each detail page's `openGraph`
+  metadata replaced the root object (Next.js does not deep-merge it), so
+  club, captain, league, and battle pages had no `og:image` at all, and X
+  showed the generic site image. Shared links now unfurl with the
+  page-specific card.
+- **Same club on both sides:** `/battles?a=barcelona` (the default Team B),
+  or `?b=` naming the default Team A, rendered a club against itself.
+  Query values now go through `resolveMatchup()`, which always returns two
+  distinct, known clubs.
+- **Search palette keyboard handling:** Enter was captured globally, so
+  pressing Enter on the focused Close button navigated to a result
+  instead of closing. The palette is now a proper modal combobox: keys
+  are scoped to the input, Tab stays inside the dialog, focus goes back
+  to the opener on close, and the markup has combobox, listbox, and option
+  semantics with `aria-activedescendant`. The empty state now tells you
+  what to try.
+- **Match report narration:** a goal that only narrowed a deficit was
+  told as if the other side had been "briefly in front", and second or
+  third unanswered goals were called "nudged ahead". Goals now read as an
+  opener, an equaliser, a go-ahead goal, a stretched lead, or a goal that
+  pulls one back.
+- **Build-breaking site URL:** a blank or scheme-only
+  `NEXT_PUBLIC_SITE_URL` normalized to `https://` and made `new URL()` in
+  the root layout throw at build time. Origins are now parsed with `URL`,
+  limited to http(s), and invalid values fall through to the next source.
+- **Engine robustness:** a constant injected RNG hung `simulateMatch`
+  (goal-minute sampling) and `simulateKnockout` (sudden death). Both are
+  now bounded with deterministic fallbacks; the draw order for real seeds
+  is unchanged.
+- **Hero club restore:** reading the saved club from `localStorage` was
+  unguarded (only writes were), so browsers that block site storage threw
+  an uncaught `SecurityError` on the home page. Reads now fall back to the
+  default club.
+- The comparator's share button used `navigator.clipboard` directly (no
+  fallback outside secure contexts, and its timer was never cleared). It
+  now uses the shared copy-link hook.
+
+### Security
+
+- Bump the dev-only transitive dependency `minimatch` 11.0.9 → 11.0.10
+  (GHSA-3924-r96c-gp9w, low). `npm audit` now reports 0 vulnerabilities.
+- Freeform matchup ids from the query string are validated against the
+  dataset before use, and share URLs are built with `URLSearchParams`.
+- The security policy now describes the actual client-side threat model,
+  the supported release line, the browser-storage boundary, and how
+  deployment secrets are handled.
+
+### Changed
+
+- The unit suite grows from 114 to 179 tests: golden replays, matchup and
+  share-URL resolution, site-origin parsing, degenerate-RNG termination,
+  preview-card models, match stats, and narration regressions. `src/lib/site.ts` coverage goes from 0% to
+  95%.
+- The e2e suite grows from 12 to 23 tests.
+- CI now runs `npm audit --audit-level=high` on pushes to `main` as well as
+  on pull requests.
+- `.lighthouseci/` is gitignored, and ESLint now reports zero warnings.
 
 ## [1.1.0] - 2026-12-04
 
@@ -208,6 +296,11 @@ complete documentation.
 
 ### Fixed
 
+- **No link preview on 69 pages:** each detail page's `openGraph`
+  metadata replaced the root object (Next.js does not deep-merge it), so
+  club, captain, league, and battle pages had no `og:image` at all, and X
+  showed the generic site image. Shared links now unfurl with the
+  page-specific card.
 - Internal comments still described an unbuilt roadmap — references to a
   "master spec" and to numbered phases that had already shipped were
   rewritten to describe the code as it is now.
@@ -231,6 +324,7 @@ complete documentation.
   knockout simulation, season table, classname utility) and a
   lint/test/build CI pipeline.
 
-[unreleased]: https://github.com/Abolfazlrwm/football-battle-arena/compare/v1.1.0...HEAD
+[unreleased]: https://github.com/Abolfazlrwm/football-battle-arena/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Abolfazlrwm/football-battle-arena/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Abolfazlrwm/football-battle-arena/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Abolfazlrwm/football-battle-arena/releases/tag/v1.0.0
