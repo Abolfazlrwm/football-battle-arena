@@ -32,6 +32,17 @@ test.describe("freeform matchups", () => {
     await expect(page.getByText("Copy match link")).toBeVisible();
   });
 
+  test("full-time stats replay identically with the seed", async ({ page }) => {
+    await page.goto("/battles?a=lyon&b=liverpool&seed=2468");
+    const panel = page.getByRole("region", { name: "Match stats" });
+    await expect(panel).toBeVisible({ timeout: 15_000 });
+    await expect(panel.getByText("Possession %")).toBeVisible();
+    const first = await panel.innerText();
+    await page.reload();
+    await expect(panel).toBeVisible({ timeout: 15_000 });
+    expect(await panel.innerText()).toBe(first);
+  });
+
   test("swap sides flips the pairing and the shareable URL", async ({ page }) => {
     await page.goto("/battles?a=lyon&b=liverpool");
     await page.waitForLoadState("networkidle"); // hydrated: the click must reach React

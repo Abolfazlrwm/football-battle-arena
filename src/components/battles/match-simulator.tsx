@@ -7,6 +7,7 @@ import { FastForward, Link2, Play, RotateCcw } from "lucide-react";
 import type { Team } from "@/types";
 import { simulateMatch, type MatchEvent, type MatchResult } from "@/lib/simulate-match";
 import { buildMatchReport } from "@/lib/match-report";
+import { deriveMatchStats } from "@/lib/match-stats";
 import { useCopyLink } from "@/lib/use-copy-link";
 import { isSeedValue, mulberry32, randomSeed } from "@/lib/rng";
 import { withSeed } from "@/lib/matchup";
@@ -14,6 +15,7 @@ import { TeamLogo } from "@/components/teams/team-logo";
 import { buttonStyles } from "@/components/ui/button";
 import { cx } from "@/lib/cx";
 import { contrastColor } from "@/lib/color";
+import { ComparisonRow } from "./comparison-row";
 
 type Phase = "idle" | "playing" | "finished";
 
@@ -154,6 +156,11 @@ export function MatchSimulator({
     if (seed === null || !sharePath) return;
     copy(`${window.location.origin}${withSeed(sharePath, seed)}`);
   };
+
+  // Full-time stats come from their own seeded stream (see lib/match-stats),
+  // so they can never change the scoreline a shared link replays.
+  const stats =
+    phase === "finished" && result && seed !== null ? deriveMatchStats(teamA, teamB, result, seed) : null;
 
   const goalsA = revealed.filter((e) => e.teamId === teamA.id).length;
   const goalsB = revealed.filter((e) => e.teamId === teamB.id).length;
@@ -319,6 +326,39 @@ export function MatchSimulator({
             Final score {result.teamAGoals}&ndash;{result.teamBGoals}
           </p>
         </div>
+      )}
+
+      {stats && (
+        <section aria-label="Match stats" className="mt-4 rounded-sm border border-arena-line bg-arena-charcoal-raised p-4">
+          <p className="text-label text-arena-mist">Match stats</p>
+          <div className="mt-3 flex flex-col gap-3">
+            <ComparisonRow label="Possession %" aValue={stats.possession[0]} bValue={stats.possession[1]} accentA={accentA} accentB={accentB} />
+            <ComparisonRow
+              label="Shots"
+              aValue={stats.shots[0]}
+              bValue={stats.shots[1]}
+              max={Math.max(...stats.shots, 1)}
+              accentA={accentA}
+              accentB={accentB}
+            />
+            <ComparisonRow
+              label="On target"
+              aValue={stats.onTarget[0]}
+              bValue={stats.onTarget[1]}
+              max={Math.max(...stats.shots, 1)}
+              accentA={accentA}
+              accentB={accentB}
+            />
+            <ComparisonRow
+              label="Expected goals"
+              aValue={stats.xg[0]}
+              bValue={stats.xg[1]}
+              max={Math.max(...stats.xg, 0.01)}
+              accentA={accentA}
+              accentB={accentB}
+            />
+          </div>
+        </section>
       )}
 
       {phase === "finished" && result && seed !== null && (

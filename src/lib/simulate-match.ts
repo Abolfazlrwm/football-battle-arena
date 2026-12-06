@@ -43,7 +43,7 @@ export interface MatchResult {
 const MAX_GOALS_PER_SIDE = 30;
 
 /** Knuth's algorithm — simple, well-known Poisson sampler. */
-function samplePoisson(lambda: number, rng: Rng): number {
+export function samplePoisson(lambda: number, rng: Rng): number {
   const limit = Math.exp(-lambda);
   let k = 0;
   let p = 1;
@@ -71,7 +71,8 @@ const STRENGTH_DIVISOR = 35;
 const MAX_LAMBDA = 5;
 const MIN_LAMBDA = 0.15;
 
-function expectedGoals(attacker: Team, defender: Team): number {
+/** The model's expected goals (Poisson lambda) for `attacker` against `defender`. */
+export function expectedGoals(attacker: Team, defender: Team): number {
   const attackPower = attacker.stats.attack * 0.6 + attacker.stats.midfield * 0.4;
   const defensePower = defender.stats.defense * 0.6 + defender.stats.midfield * 0.4;
   const diff = (attackPower - defensePower) / STRENGTH_DIVISOR;
