@@ -29,7 +29,13 @@ export function Hero() {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      const saved = window.localStorage.getItem(CLUB_STORAGE_KEY);
+      let saved: string | null = null;
+      try {
+        saved = window.localStorage.getItem(CLUB_STORAGE_KEY);
+      } catch {
+        // Merely touching localStorage throws (SecurityError) when the
+        // browser blocks site storage — fall back to the default club.
+      }
       if (saved && saved !== DEFAULT_TEAM_ID && getTeamById(saved)) {
         setSelectedId(saved);
       }
