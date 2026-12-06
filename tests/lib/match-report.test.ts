@@ -78,4 +78,31 @@ describe("buildMatchReport", () => {
     const r = resultOf(1, 0, [[9, "A"]]);
     expect(buildMatchReport(real, barca, r)).not.toContain("match #");
   });
+
+  // Regression: v1.1.0 described a goal that only reduced the deficit as
+  // the other side being "briefly in front" — while they were still ahead.
+  it("calls a goal that only narrows the deficit a consolation, not a comeback", () => {
+    const report = buildMatchReport(real, barca, resultOf(1, 2, [[10, "B"], [30, "B"], [80, "A"]]));
+    expect(report).toContain("Real Madrid pulled one back to make it 1–2 in the 80th minute");
+    expect(report).not.toContain("briefly in front");
+  });
+
+  it("phrases each goal by what it did to the scoreline", () => {
+    const report = buildMatchReport(
+      real,
+      barca,
+      resultOf(3, 1, [[5, "A"], [20, "B"], [50, "A"], [70, "A"]])
+    );
+    expect(report).toContain("Real Madrid drew first blood in the 5th minute");
+    expect(report).toContain("Barcelona levelled at 1–1 in the 20th minute");
+    expect(report).toContain("Real Madrid nudged ahead 2–1 in the 50th minute");
+    expect(report).toContain("Real Madrid stretched the lead to 3–1 in the 70th minute");
+  });
+
+  it("does not call a second unanswered goal 'nudging ahead'", () => {
+    const report = buildMatchReport(real, barca, resultOf(0, 2, [[34, "B"], [82, "B"]]));
+    expect(report).toContain("Barcelona drew first blood in the 34th minute");
+    expect(report).toContain("Barcelona stretched the lead to 0–2 in the 82nd minute");
+    expect(report).not.toContain("nudged ahead");
+  });
 });
