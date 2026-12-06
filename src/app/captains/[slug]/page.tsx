@@ -29,6 +29,7 @@ export async function generateMetadata({
     title: captain.name,
     description: captain.bio,
     openGraph: { title: captain.name, description: captain.bio },
+    twitter: { card: "summary_large_image", title: captain.name, description: captain.bio },
   };
 }
 
