@@ -1,6 +1,6 @@
 import type { Team } from "@/types";
 import { simulateKnockout, type KnockoutResult } from "@/lib/simulate-match";
-import type { Rng } from "@/lib/rng";
+import { isSeedValue, mulberry32, type Rng } from "@/lib/rng";
 
 export type FieldSize = 8 | 16;
 export type SeedingMode = "rating" | "random";
@@ -47,6 +47,7 @@ function shuffle<T>(items: T[], rng: Rng): T[] {
  * downstream, every result played through playNextRound) reproducible.
  */
 export function buildBracket(teams: Team[], size: FieldSize, mode: SeedingMode, rng: Rng = Math.random): Bracket {
+  if (teams.length < size) throw new RangeError(`Cannot draw ${size} clubs from ${teams.length}`);
   const byRating = [...teams].sort(
     (x, y) => y.stats.overall - x.stats.overall || y.trophies - x.trophies
   );
@@ -105,4 +106,52 @@ export function playNextRound(bracket: Bracket, rng: Rng = Math.random): Bracket
     }));
   }
   return next;
+}
+
+export interface CupDraw {
+  seed: number;
+  size: FieldSize;
+  mode: SeedingMode;
+}
+
+/** Reconstruct the bracket visible after `played` rounds. A full cup needs at
+ * most 15 ties. v1.x links use two streams starting at the SAME seed: drawing
+ * the field must not advance the stream that decides match results. */
+export function replayCup(teams: Team[], draw: CupDraw, played: number): Bracket {
+  const { seed, size, mode } = draw;
+  if (!Number.isInteger(played) || played < 0 || played > Math.log2(size)) {
+    throw new RangeError("Round is outside this cup");
+  }
+  const results = mulberry32(seed);
+  let bracket = buildBracket(teams, size, mode, mulberry32(seed));
+  for (let round = 0; round < played; round++) bracket = playNextRound(bracket, results);
+  return bracket;
+}
+
+export interface CupCheckpoint extends CupDraw {
+  /** Number of completed knockout rounds. Zero is the unplayed draw. */
+  played: number;
+}
+
+/** Old seed-only URLs start at the draw. A stage without a usable seed
+ * cannot identify a particular cup, so ignore it rather than invent scores. */
+export function readCupCheckpoint(query: Pick<URLSearchParams, "get">, fallbackSeed: number): CupCheckpoint {
+  const rawSeed = query.get("seed");
+  const validSeed = isSeedValue(rawSeed);
+  const size = query.get("field") === "8" ? 8 : 16;
+  const rawRound = query.get("round") ?? "";
+  const played = validSeed && /^[0-4]$/.test(rawRound) && Number(rawRound) <= Math.log2(size)
+    ? Number(rawRound)
+    : 0;
+  return {
+    seed: validSeed ? Number(rawSeed) >>> 0 : fallbackSeed,
+    size,
+    mode: query.get("draw") === "random" ? "random" : "rating",
+    played,
+  };
+}
+
+export function cupPath({ seed, size, mode, played }: CupCheckpoint): string {
+  const query = new URLSearchParams({ seed: String(seed), field: String(size), draw: mode, round: String(played) });
+  return `/tournament?${query}`;
 }

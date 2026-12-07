@@ -45,7 +45,12 @@ test.describe("reproducible matches", () => {
     const winner = await champion();
     await expect(page.getByText(/Copy cup link \(draw #424242\)/)).toBeVisible();
 
+    // Refresh resumes the completed cup. Reopening the original seed-only
+    // link still starts at the draw and must reach the same champion.
     await page.reload();
+    await expect(page.getByText("Arena Cup champions")).toBeVisible();
+    expect(await champion()).toBe(winner);
+    await page.goto("/tournament?seed=424242&field=8");
     await page.getByRole("button", { name: "Play all" }).click();
     await expect(page.getByText("Arena Cup champions")).toBeVisible();
     expect(await champion()).toBe(winner);
@@ -73,3 +78,46 @@ function firstScoreline(text: string): string {
   if (!match) throw new Error(`no scoreline in: ${text}`);
   return match[0];
 }
+
+test("a changed draw can still play every round", async ({ page }) => {
+  await page.goto("/tournament?seed=99");
+  await page.getByRole("button", { name: "8 teams" }).click();
+  await page.getByRole("button", { name: "Random draw" }).click();
+  await page.getByRole("button", { name: "Play all" }).click();
+  await expect(page.getByText("Arena Cup champions")).toBeVisible();
+
+  await page.getByRole("button", { name: "New draw" }).click();
+  await page.getByRole("button", { name: "Play Quarter-finals" }).click();
+  await expect(page.getByRole("button", { name: "Play Semi-finals" })).toBeVisible();
+});
+
+test("a cup round can be refreshed, shared, rewound and resumed", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/tournament?seed=99&field=8&draw=random");
+  await page.getByRole("button", { name: "Play Quarter-finals" }).click();
+  await expect(page).toHaveURL(/round=1$/);
+
+  const quarterFinals = page.getByRole("region", { name: "Quarter-finals" });
+  const scores = await quarterFinals.innerText();
+  await page.getByRole("button", { name: /Copy cup link/ }).click();
+  await expect(page.getByText(/Link copied/)).toBeVisible();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toBe(page.url());
+
+  const recipient = await context.newPage();
+  await recipient.goto(link);
+  await expect(recipient.getByRole("button", { name: "Play Semi-finals" })).toBeVisible();
+  expect(await recipient.getByRole("region", { name: "Quarter-finals" }).innerText()).toBe(scores);
+  await recipient.getByRole("button", { name: "Play all" }).click();
+  const recipientFinal = recipient.getByRole("region", { name: "Final", exact: true });
+  await expect(recipient.getByText("Arena Cup champions")).toBeVisible();
+  const finalScore = await recipientFinal.innerText();
+
+  await page.reload();
+  expect(await quarterFinals.innerText()).toBe(scores);
+  await page.getByRole("button", { name: "Previous round" }).click();
+  await expect(page.getByRole("button", { name: "Play Quarter-finals" })).toBeVisible();
+  await page.getByRole("button", { name: "Play all" }).click();
+  await expect(page.getByText("Arena Cup champions")).toBeVisible();
+  expect(await page.getByRole("region", { name: "Final", exact: true }).innerText()).toBe(finalScore);
+});

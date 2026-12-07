@@ -3,7 +3,7 @@
 [![CI](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/codeql.yml/badge.svg)](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/codeql.yml)
 [![Lighthouse CI](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/lighthouse.yml/badge.svg)](https://github.com/Abolfazlrwm/football-battle-arena/actions/workflows/lighthouse.yml)
-[![tests](https://img.shields.io/badge/tests-179%20unit%20·%2023%20e2e-brightgreen)](#testing)
+[![tests](https://img.shields.io/badge/tests-Vitest%20·%20Playwright-brightgreen)](#testing)
 [![security headers](https://img.shields.io/badge/security-CSP%20·%20HSTS%20·%20nosniff-blue)](src/lib/security-headers.ts)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-100%20a11y%20·%20100%20BP%20·%20100%20SEO%20·%2083%20perf-brightgreen)](docs/ARCHITECTURE.md)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)](https://nextjs.org)
@@ -155,12 +155,12 @@ replays, and the datasets themselves (unique slugs, two-way references,
 on-disk logos, the generated manifest):
 
 ```bash
-npm test               # 179 unit tests
+npm test               # unit and regression tests
 npm run test:coverage  # same suite, gated by coverage thresholds (~97% stmts)
 npm run lint           # ESLint
 npm run typecheck      # tsc --noEmit
 npm run build          # production build
-npm run test:e2e       # 23 Playwright tests (build first)
+npm run test:e2e       # browser tests (build first)
 ```
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, coverage-gated unit
@@ -220,7 +220,7 @@ two files; add its `{slug}.webp` to `public/logos/` when you have the logo.
 | Route | What it does |
 |---|---|
 | `/leagues`, `/leagues/[slug]` | League hubs: average ratings, clubs ranked, and a **season simulator** (full home-and-away table) |
-| `/tournament` | **Arena Cup**: seeded or random 8/16-club knockout with extra time and penalties |
+| `/tournament` | **Arena Cup**: play, rewind, and share any round of an 8/16-club knockout, including the final |
 | `/battles` | Any two clubs: verdict, playable match, **Arena Odds** (2,000-run Monte-Carlo), radar chart, swap sides. The URL is shareable (`?a=napoli&b=juventus`), and a finished match adds its seed (`&seed=…`) so the link replays it exactly |
 | `/rankings` | Sortable by rating / attack / midfield / defense / trophies, filterable by country |
 
