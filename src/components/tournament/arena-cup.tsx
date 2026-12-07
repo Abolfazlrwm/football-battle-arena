@@ -1,15 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { FastForward, Link2, Play, Shuffle, Trophy } from "lucide-react";
 import type { Team } from "@/types";
 import {
-  buildBracket, champion, nextRoundIndex, playNextRound, roundName, winnerOf,
-  type Bracket, type FieldSize, type SeedingMode, type Tie,
+  champion, nextRoundIndex, replayCup, roundName, winnerOf,
+  type CupDraw, type FieldSize, type SeedingMode, type Tie,
 } from "@/lib/tournament";
 import { buildAccentVars } from "@/lib/color";
-import { isSeedValue, mulberry32, randomSeed, type Rng } from "@/lib/rng";
+import { isSeedValue, randomSeed } from "@/lib/rng";
 import { useCopyLink } from "@/lib/use-copy-link";
 import { TeamLogo } from "@/components/teams/team-logo";
 import { buttonStyles } from "@/components/ui/button";
@@ -57,55 +57,35 @@ function TieCard({ tie }: { tie: Tie }) {
   );
 }
 
-/**
- * Single-elimination cup: draw a field, play round by round (or all at
- * once), crown a champion. Every visit draws its own seed, and one RNG
- * stream runs the whole tournament — draw and results alike — so the
- * ?seed= URL of a completed cup replays it exactly, all the way to the
- * same champion.
- */
+/** A bracket is derived from its draw and the number of completed rounds.
+ * No mutable generator is held in component state or advanced during render. */
 export function ArenaCup({ teams }: { teams: Team[] }) {
   const searchParams = useSearchParams();
-  const [seed, setSeed] = useState<number>(() =>
-    isSeedValue(searchParams.get("seed")) ? Number(searchParams.get("seed")) : randomSeed()
-  );
-  const [size, setSize] = useState<FieldSize>(() => (searchParams.get("field") === "8" ? 8 : 16));
-  const [mode, setMode] = useState<SeedingMode>(() =>
-    searchParams.get("draw") === "random" ? "random" : "rating"
-  );
-  // One stream per cup run: draw + every round advance draws from it.
-  // The generator itself is state — reading/writing it during render
-  // would break the refs rules, and it's only ever touched in handlers.
-  const [rng, setRng] = useState<Rng>(() => mulberry32(seed));
-  const [bracket, setBracket] = useState<Bracket>(() => buildBracket(teams, size, mode, mulberry32(seed)));
+  const [draw, setDraw] = useState<CupDraw>(() => {
+    const seed = searchParams.get("seed");
+    return {
+      seed: isSeedValue(seed) ? Number(seed) : randomSeed(),
+      size: searchParams.get("field") === "8" ? 8 : 16,
+      mode: searchParams.get("draw") === "random" ? "random" : "rating",
+    };
+  });
+  const [played, setPlayed] = useState(0);
+  const { seed, size, mode } = draw;
+  const bracket = useMemo(() => replayCup(teams, draw, played), [teams, draw, played]);
   const { copied, copy } = useCopyLink();
 
-  /** Re-draw the field from the current seed (fresh stream, same seed). */
-  const redraw = (nextSize = size, nextMode = mode) => {
-    const fresh = mulberry32(seed);
-    setSize(nextSize);
-    setMode(nextMode);
-    setRng(fresh);
-    setBracket(buildBracket(teams, nextSize, nextMode, mulberry32(seed)));
-  };
+  function reset(next: CupDraw) {
+    setDraw(next);
+    setPlayed(0);
+  }
 
-  const newDraw = () => {
-    const nextSeed = randomSeed();
-    setSeed(nextSeed);
-    setRng(mulberry32(nextSeed));
-    setBracket(buildBracket(teams, size, mode, mulberry32(nextSeed)));
+  const redraw = (nextSize: FieldSize, nextMode: SeedingMode) => {
+    if (nextSize !== size || nextMode !== mode) reset({ seed, size: nextSize, mode: nextMode });
   };
-
+  const newDraw = () => reset({ ...draw, seed: randomSeed() });
   const upcoming = nextRoundIndex(bracket);
   const winner = champion(bracket);
   const accent = winner ? buildAccentVars(winner.colors)["--accent"] : undefined;
-
-  const playAll = () => {
-    let b = bracket;
-    while (nextRoundIndex(b) !== -1) b = playNextRound(b, rng);
-    setBracket(b);
-  };
-
   const copyCupLink = () =>
     copy(`${window.location.origin}/tournament?seed=${seed}&field=${size}&draw=${mode}`);
 
@@ -135,11 +115,11 @@ export function ArenaCup({ teams }: { teams: Team[] }) {
       </div>
 
       <div className="mt-5 flex flex-wrap gap-3">
-        <button type="button" disabled={upcoming === -1} onClick={() => setBracket(playNextRound(bracket, rng))} className={cx(buttonStyles({ variant: "primary" }), "gap-2")}>
+        <button type="button" disabled={upcoming === -1} onClick={() => setPlayed(played + 1)} className={cx(buttonStyles({ variant: "primary" }), "gap-2")}>
           <Play size={18} />
           {upcoming === -1 ? "Cup complete" : `Play ${roundName(bracket[upcoming].length * 2)}`}
         </button>
-        <button type="button" disabled={upcoming === -1} onClick={playAll} className={cx(buttonStyles({ variant: "secondary" }), "gap-2")}>
+        <button type="button" disabled={upcoming === -1} onClick={() => setPlayed(bracket.length)} className={cx(buttonStyles({ variant: "secondary" }), "gap-2")}>
           <FastForward size={18} /> Play all
         </button>
         <button type="button" onClick={newDraw} className={cx(buttonStyles({ variant: "ghost" }), "gap-2")}>

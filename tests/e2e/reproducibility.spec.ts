@@ -73,3 +73,15 @@ function firstScoreline(text: string): string {
   if (!match) throw new Error(`no scoreline in: ${text}`);
   return match[0];
 }
+
+test("a changed draw can still play every round", async ({ page }) => {
+  await page.goto("/tournament?seed=99");
+  await page.getByRole("button", { name: "8 teams" }).click();
+  await page.getByRole("button", { name: "Random draw" }).click();
+  await page.getByRole("button", { name: "Play all" }).click();
+  await expect(page.getByText("Arena Cup champions")).toBeVisible();
+
+  await page.getByRole("button", { name: "New draw" }).click();
+  await page.getByRole("button", { name: "Play Quarter-finals" }).click();
+  await expect(page.getByRole("button", { name: "Play Semi-finals" })).toBeVisible();
+});

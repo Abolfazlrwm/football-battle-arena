@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildBracket, champion, nextRoundIndex, playNextRound, roundName, winnerOf } from "@/lib/tournament";
+import { buildBracket, champion, nextRoundIndex, playNextRound, replayCup, roundName, winnerOf } from "@/lib/tournament";
+import { teams } from "@/data/teams";
+import { mulberry32 } from "@/lib/rng";
 import type { Team } from "@/types";
 
 function makeTeam(id: string, overall: number, trophies = 10): Team {
@@ -133,5 +135,27 @@ describe("16-team bracket", () => {
     expect(bracket.map((r) => r.length)).toEqual([8, 4, 2, 1]);
     expect(bracket[0][0].a?.id).toBe("t1");
     expect(bracket[0][0].b?.id).toBe("t16");
+  });
+});
+
+describe("replayCup", () => {
+  it.each([8, 16] as const)("recreates every score and winner in a %i-club cup", (size) => {
+    for (const mode of ["rating", "random"] as const) {
+      const draw = { size, mode, seed: 99 };
+      let bracket = buildBracket(teams, size, mode, mulberry32(draw.seed));
+      const results = mulberry32(draw.seed);
+      for (let played = 0; played <= bracket.length; played++) {
+        expect(replayCup(teams, draw, played)).toEqual(bracket);
+        bracket = playNextRound(bracket, results);
+      }
+    }
+  });
+
+  it("rejects impossible fields and round counts", () => {
+    const draw = { size: 8, mode: "rating", seed: 0 } as const;
+    expect(() => replayCup([], draw, 0)).toThrow(RangeError);
+    for (const round of [-1, 4, 1.5, NaN]) {
+      expect(() => replayCup(teams, draw, round)).toThrow(RangeError);
+    }
   });
 });
