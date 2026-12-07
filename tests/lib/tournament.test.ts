@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBracket, champion, nextRoundIndex, playNextRound, replayCup, roundName, winnerOf } from "@/lib/tournament";
+import { buildBracket, champion, cupPath, nextRoundIndex, playNextRound, readCupCheckpoint, replayCup, roundName, winnerOf } from "@/lib/tournament";
 import { teams } from "@/data/teams";
 import { mulberry32 } from "@/lib/rng";
 import type { Team } from "@/types";
@@ -156,6 +156,31 @@ describe("replayCup", () => {
     expect(() => replayCup([], draw, 0)).toThrow(RangeError);
     for (const round of [-1, 4, 1.5, NaN]) {
       expect(() => replayCup(teams, draw, round)).toThrow(RangeError);
+    }
+  });
+});
+
+describe("cup checkpoint URLs", () => {
+  it("round-trips the draw, partial rounds and the final in both field sizes", () => {
+    for (const size of [8, 16] as const) {
+      for (const mode of ["random", "rating"] as const) {
+        for (let played = 0; played <= Math.log2(size); played++) {
+          const state = { seed: 0, size, mode, played };
+          const url = new URL(cupPath(state), "https://example.test");
+          expect(url.pathname).toBe("/tournament");
+          expect(readCupCheckpoint(url.searchParams, 123)).toEqual(state);
+        }
+      }
+    }
+  });
+
+  it("keeps legacy links at the draw and never fabricates partial results", () => {
+    const read = (params: string) => readCupCheckpoint(new URLSearchParams(params), 17);
+    expect(read("seed=99&field=8&draw=random")).toEqual({ seed: 99, size: 8, mode: "random", played: 0 });
+    expect(read("round=2&seed=invalid&draw=other&field=9")).toEqual({ seed: 17, size: 16, mode: "rating", played: 0 });
+    expect(read("round=2").played).toBe(0);
+    for (const round of ["4", "00", "-1", "1.5", "NaN", "9999999999"]) {
+      expect(read(`seed=99&field=8&round=${round}`).played).toBe(0);
     }
   });
 });

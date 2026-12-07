@@ -16,7 +16,7 @@ export default function TournamentPage() {
         <p className="text-label text-arena-mist">Football Battle Arena</p>
         <h1 className="mt-2 text-display-xl">Arena Cup</h1>
         <p className="mt-3 max-w-xl text-body-lg text-arena-mist">
-          Pick a field of 8 or 16 clubs from across all six leagues, then play the knockout rounds and crown a champion.
+          Pick a field of 8 or 16 clubs from across all six leagues, then play the knockout rounds and crown a champion. Share the link at any round to let someone else continue from the same scores.
         </p>
         <div className="mt-10">
           <Suspense fallback={null}>

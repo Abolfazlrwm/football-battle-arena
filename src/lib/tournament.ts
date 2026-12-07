@@ -1,6 +1,6 @@
 import type { Team } from "@/types";
 import { simulateKnockout, type KnockoutResult } from "@/lib/simulate-match";
-import { mulberry32, type Rng } from "@/lib/rng";
+import { isSeedValue, mulberry32, type Rng } from "@/lib/rng";
 
 export type FieldSize = 8 | 16;
 export type SeedingMode = "rating" | "random";
@@ -126,4 +126,32 @@ export function replayCup(teams: Team[], draw: CupDraw, played: number): Bracket
   let bracket = buildBracket(teams, size, mode, mulberry32(seed));
   for (let round = 0; round < played; round++) bracket = playNextRound(bracket, results);
   return bracket;
+}
+
+export interface CupCheckpoint extends CupDraw {
+  /** Number of completed knockout rounds. Zero is the unplayed draw. */
+  played: number;
+}
+
+/** Old seed-only URLs start at the draw. A stage without a usable seed
+ * cannot identify a particular cup, so ignore it rather than invent scores. */
+export function readCupCheckpoint(query: Pick<URLSearchParams, "get">, fallbackSeed: number): CupCheckpoint {
+  const rawSeed = query.get("seed");
+  const validSeed = isSeedValue(rawSeed);
+  const size = query.get("field") === "8" ? 8 : 16;
+  const rawRound = query.get("round") ?? "";
+  const played = validSeed && /^[0-4]$/.test(rawRound) && Number(rawRound) <= Math.log2(size)
+    ? Number(rawRound)
+    : 0;
+  return {
+    seed: validSeed ? Number(rawSeed) >>> 0 : fallbackSeed,
+    size,
+    mode: query.get("draw") === "random" ? "random" : "rating",
+    played,
+  };
+}
+
+export function cupPath({ seed, size, mode, played }: CupCheckpoint): string {
+  const query = new URLSearchParams({ seed: String(seed), field: String(size), draw: mode, round: String(played) });
+  return `/tournament?${query}`;
 }

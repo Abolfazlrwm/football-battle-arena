@@ -1,15 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { FastForward, Link2, Play, Shuffle, Trophy } from "lucide-react";
+import { ChevronLeft, FastForward, Link2, Play, Shuffle, Trophy } from "lucide-react";
 import type { Team } from "@/types";
 import {
-  champion, nextRoundIndex, replayCup, roundName, winnerOf,
-  type CupDraw, type FieldSize, type SeedingMode, type Tie,
+  champion, cupPath, nextRoundIndex, readCupCheckpoint, replayCup, roundName, winnerOf,
+  type CupCheckpoint, type Tie,
 } from "@/lib/tournament";
 import { buildAccentVars } from "@/lib/color";
-import { isSeedValue, randomSeed } from "@/lib/rng";
+import { randomSeed } from "@/lib/rng";
 import { useCopyLink } from "@/lib/use-copy-link";
 import { TeamLogo } from "@/components/teams/team-logo";
 import { buttonStyles } from "@/components/ui/button";
@@ -57,37 +57,38 @@ function TieCard({ tie }: { tie: Tie }) {
   );
 }
 
+function CupShare({ path, seed }: { path: string; seed: number }) {
+  const { copied, copy } = useCopyLink();
+  return (
+    <button
+      type="button"
+      onClick={() => copy(new URL(path, window.location.origin).href)}
+      className={cx(buttonStyles({ variant: "ghost", size: "sm" }), "gap-1.5")}
+    >
+      <Link2 size={16} aria-hidden="true" />
+      <span aria-live="polite">{copied ? "Link copied — resume this round" : `Copy cup link (draw #${seed})`}</span>
+    </button>
+  );
+}
+
 /** A bracket is derived from its draw and the number of completed rounds.
- * No mutable generator is held in component state or advanced during render. */
+ * Rendering never consumes randomness from a previous round. */
 export function ArenaCup({ teams }: { teams: Team[] }) {
   const searchParams = useSearchParams();
-  const [draw, setDraw] = useState<CupDraw>(() => {
-    const seed = searchParams.get("seed");
-    return {
-      seed: isSeedValue(seed) ? Number(seed) : randomSeed(),
-      size: searchParams.get("field") === "8" ? 8 : 16,
-      mode: searchParams.get("draw") === "random" ? "random" : "rating",
-    };
-  });
-  const [played, setPlayed] = useState(0);
-  const { seed, size, mode } = draw;
-  const bracket = useMemo(() => replayCup(teams, draw, played), [teams, draw, played]);
-  const { copied, copy } = useCopyLink();
-
-  function reset(next: CupDraw) {
-    setDraw(next);
-    setPlayed(0);
-  }
-
-  const redraw = (nextSize: FieldSize, nextMode: SeedingMode) => {
-    if (nextSize !== size || nextMode !== mode) reset({ seed, size: nextSize, mode: nextMode });
-  };
-  const newDraw = () => reset({ ...draw, seed: randomSeed() });
+  const [fallbackSeed] = useState(randomSeed);
+  const state = readCupCheckpoint(searchParams, fallbackSeed);
+  const { seed, size, mode, played } = state;
+  const bracket = replayCup(teams, state, played);
+  const sharePath = cupPath(state);
   const upcoming = nextRoundIndex(bracket);
   const winner = champion(bracket);
   const accent = winner ? buildAccentVars(winner.colors)["--accent"] : undefined;
-  const copyCupLink = () =>
-    copy(`${window.location.origin}/tournament?seed=${seed}&field=${size}&draw=${mode}`);
+
+  // The address bar is the save point. replaceState integrates with Next's
+  // search params without navigating or filling history on each round.
+  function update(changes: Partial<CupCheckpoint>) {
+    window.history.replaceState(null, "", cupPath({ ...state, ...changes }));
+  }
 
   const chip = (active: boolean) =>
     cx("rounded-sm border px-3.5 py-2 text-body-sm transition-colors", active
@@ -98,31 +99,31 @@ export function ArenaCup({ teams }: { teams: Team[] }) {
     <div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="flex items-center gap-2" role="group" aria-label="Field size">
-          {([8, 16] as FieldSize[]).map((n) => (
-            <button key={n} type="button" className={chip(size === n)} onClick={() => redraw(n, mode)}>
+          {([8, 16] as const).map((n) => (
+            <button key={n} type="button" className={chip(size === n)} aria-pressed={size === n} onClick={() => size !== n && update({ size: n, played: 0 })}>
               {n} teams
             </button>
           ))}
         </div>
         <div className="flex items-center gap-2" role="group" aria-label="Seeding">
-          <button type="button" className={chip(mode === "rating")} onClick={() => redraw(size, "rating")}>
+          <button type="button" className={chip(mode === "rating")} aria-pressed={mode === "rating"} onClick={() => mode !== "rating" && update({ mode: "rating", played: 0 })}>
             Seeded by rating
           </button>
-          <button type="button" className={chip(mode === "random")} onClick={() => redraw(size, "random")}>
+          <button type="button" className={chip(mode === "random")} aria-pressed={mode === "random"} onClick={() => mode !== "random" && update({ mode: "random", played: 0 })}>
             Random draw
           </button>
         </div>
       </div>
 
       <div className="mt-5 flex flex-wrap gap-3">
-        <button type="button" disabled={upcoming === -1} onClick={() => setPlayed(played + 1)} className={cx(buttonStyles({ variant: "primary" }), "gap-2")}>
+        <button type="button" disabled={upcoming === -1} onClick={() => update({ played: played + 1 })} className={cx(buttonStyles({ variant: "primary" }), "gap-2")}>
           <Play size={18} />
           {upcoming === -1 ? "Cup complete" : `Play ${roundName(bracket[upcoming].length * 2)}`}
         </button>
-        <button type="button" disabled={upcoming === -1} onClick={() => setPlayed(bracket.length)} className={cx(buttonStyles({ variant: "secondary" }), "gap-2")}>
+        <button type="button" disabled={upcoming === -1} onClick={() => update({ played: bracket.length })} className={cx(buttonStyles({ variant: "secondary" }), "gap-2")}>
           <FastForward size={18} /> Play all
         </button>
-        <button type="button" onClick={newDraw} className={cx(buttonStyles({ variant: "ghost" }), "gap-2")}>
+        <button type="button" onClick={() => update({ seed: randomSeed(), played: 0 })} className={cx(buttonStyles({ variant: "ghost" }), "gap-2")}>
           <Shuffle size={18} /> New draw
         </button>
       </div>
@@ -139,18 +140,18 @@ export function ArenaCup({ teams }: { teams: Team[] }) {
         </div>
       )}
 
-      {winner && (
-        <div className="mt-3 flex justify-center">
-          <button
-            type="button"
-            onClick={copyCupLink}
-            className="flex items-center gap-1.5 text-caption text-arena-mist underline decoration-arena-line-strong underline-offset-4 transition-colors hover:text-arena-fog"
-          >
-            <Link2 size={14} aria-hidden="true" />
-            {copied ? "Link copied — anyone can replay this cup" : `Copy cup link (draw #${seed})`}
-          </button>
-        </div>
-      )}
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-body-sm text-arena-mist">
+        <p role="status">Rounds played: {played} of {bracket.length}</p>
+        <button
+          type="button"
+          disabled={played === 0}
+          onClick={() => update({ played: played - 1 })}
+          className={cx(buttonStyles({ variant: "ghost", size: "sm" }), "gap-1.5")}
+        >
+          <ChevronLeft size={16} aria-hidden="true" /> Previous round
+        </button>
+        <CupShare key={sharePath} path={sharePath} seed={seed} />
+      </div>
 
       <div className="mt-8 overflow-x-auto pb-4">
         <div className="flex min-w-max gap-6">
