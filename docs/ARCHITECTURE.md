@@ -41,8 +41,8 @@ flowchart TD
     end
 
     subgraph quality["Quality gates"]
-        vitest["Vitest (179 unit,<br/>~98% stmts gated)"]
-        pw["Playwright (23 e2e,<br/>incl. reproducibility block)"]
+        vitest["Vitest<br/>coverage-gated core"]
+        pw["Playwright<br/>browser replay checks"]
         ci["CI: lint · typecheck ·<br/>coverage · build · e2e"]
     end
 
@@ -88,6 +88,14 @@ On top of that single primitive:
 | Arena Cup | `lib/tournament.ts` | bracket draw + knockout ties |
 | Match stats | `lib/match-stats.ts` | possession, shots, xG — from an *independent* seeded stream |
 | Share cards | `lib/share-card.ts` → `components/og` | pure card models rendered by `next/og` at build time |
+
+## Cup round links
+
+`/tournament?seed=99&field=8&draw=random&round=1` opens after the quarter-finals.
+The URL records the draw and number of completed rounds, not scores or team names.
+`replayCup` rebuilds those results with the original draw and match RNG streams.
+Playing or rewinding a round replaces the current history entry. Old links without
+`round` open before kick-off; an invalid round is treated as zero.
 
 ## Reproducibility (seeds)
 

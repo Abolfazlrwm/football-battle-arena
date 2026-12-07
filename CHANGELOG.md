@@ -6,6 +6,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-07
+
+- Fixed the Arena Cup stopping after changing the field, switching seeding, or starting a new draw.
+- Cup links now preserve the current round. Refresh, share an unfinished bracket, or rewind without rerolling scores. Links from previous releases still open at the original draw.
+
 ## [1.2.0] - 2026-12-06
 
 A share-first upgrade with correctness hardening. Every page now unfurls
@@ -296,11 +301,6 @@ complete documentation.
 
 ### Fixed
 
-- **No link preview on 69 pages:** each detail page's `openGraph`
-  metadata replaced the root object (Next.js does not deep-merge it), so
-  club, captain, league, and battle pages had no `og:image` at all, and X
-  showed the generic site image. Shared links now unfurl with the
-  page-specific card.
 - Internal comments still described an unbuilt roadmap — references to a
   "master spec" and to numbered phases that had already shipped were
   rewritten to describe the code as it is now.
@@ -324,7 +324,8 @@ complete documentation.
   knockout simulation, season table, classname utility) and a
   lint/test/build CI pipeline.
 
-[unreleased]: https://github.com/Abolfazlrwm/football-battle-arena/compare/v1.2.0...HEAD
+[unreleased]: https://github.com/Abolfazlrwm/football-battle-arena/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Abolfazlrwm/football-battle-arena/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Abolfazlrwm/football-battle-arena/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Abolfazlrwm/football-battle-arena/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Abolfazlrwm/football-battle-arena/releases/tag/v1.0.0
