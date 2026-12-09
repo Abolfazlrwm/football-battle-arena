@@ -41,7 +41,7 @@
     "lint-staged": "^17.6.3",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "@typescript-eslint/typescript-estree": {
