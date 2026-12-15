@@ -39,6 +39,12 @@ instead of an AI judge.
 
 <p align="center"><img src="assets/demo.gif" alt="demo" width="100%"></p>
 
+**Try a reproducible match:** [Real Madrid vs Barcelona, seed 42](https://football-battle-arena-chi.vercel.app/battles/real-madrid-vs-barcelona?seed=42).
+The recorded simulation ends 3–0 with goals in minutes 25, 48 and 57.
+This is a generated match, not a real score or a sports prediction.
+[Golden replay tests](tests/lib/golden-replays.test.ts) pin the old links so that
+an engine change cannot silently rewrite a shared match.
+
 ### Built to be shared
 
 | Every page unfurls with its own preview card | Every finished match has a full stat sheet |
