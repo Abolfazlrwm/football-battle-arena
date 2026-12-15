@@ -176,6 +176,8 @@ describe("cup checkpoint URLs", () => {
 
   it("keeps legacy links at the draw and never fabricates partial results", () => {
     const read = (params: string) => readCupCheckpoint(new URLSearchParams(params), 17);
+    expect(read("seed=4294967296&field=8&round=2")).toEqual({ seed: 17, size: 8, mode: "rating", played: 0 });
+    expect(read("seed=4294967295&round=2").played).toBe(2);
     expect(read("seed=99&field=8&draw=random")).toEqual({ seed: 99, size: 8, mode: "random", played: 0 });
     expect(read("round=2&seed=invalid&draw=other&field=9")).toEqual({ seed: 17, size: 16, mode: "rating", played: 0 });
     expect(read("round=2").played).toBe(0);
