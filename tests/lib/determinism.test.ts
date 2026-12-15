@@ -42,6 +42,9 @@ describe("seedFromString / isSeedValue / randomSeed", () => {
   it("only accepts URL-safe numeric seeds", () => {
     expect(isSeedValue("42")).toBe(true);
     expect(isSeedValue("4294967295")).toBe(true);
+    expect(isSeedValue("4294967296")).toBe(false);
+    expect(isSeedValue("9999999999")).toBe(false);
+    expect(isSeedValue("0000000042")).toBe(true);
     expect(isSeedValue("0")).toBe(true);
     expect(isSeedValue("-1")).toBe(false);
     expect(isSeedValue("12abc")).toBe(false);

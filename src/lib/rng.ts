@@ -43,5 +43,5 @@ export function randomSeed(): number {
 
 /** True when the string is a non-negative integer that fits in 32 bits. */
 export function isSeedValue(text: string | undefined | null): boolean {
-  return text !== undefined && text !== null && /^\d{1,10}$/.test(text);
+  return text !== undefined && text !== null && /^\d{1,10}$/.test(text) && Number(text) <= 0xffffffff;
 }
