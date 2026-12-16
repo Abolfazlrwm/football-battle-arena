@@ -6,6 +6,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Update Vitest and the V8 coverage provider together to 5.1.2, with Node 24
+  types matching CI. Updating just the runner made a clean install fail.
+
 ## [1.3.0] - 2026-12-07
 
 - Fixed the Arena Cup stopping after changing the field, switching seeding, or starting a new draw.

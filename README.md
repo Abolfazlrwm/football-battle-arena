@@ -81,7 +81,10 @@ src/
 
 ## Running locally
 
-Requires Node.js 20.9+.
+Use **Node.js 24** for development and tests, matching `.nvmrc` and CI.
+Vitest 5 needs a supported Node release (22.12+, 24 or 26+); the app's
+runtime requirement is separate. Keep `vitest` and `@vitest/coverage-v8`
+on the same release so a clean `npm ci` can resolve both.
 
 ```bash
 npm install
