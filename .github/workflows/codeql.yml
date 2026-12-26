@@ -8,6 +8,7 @@ on:
     # Weekly scan, Monday mornings — catches new advisories against
     # unchanged code, not just changes.
     - cron: "0 6 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read

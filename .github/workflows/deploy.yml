@@ -3,9 +3,12 @@ name: deploy
 # Production deploy to Vercel on every push to main. Token-based CI
 # (secret VERCEL_TOKEN) instead of the Vercel GitHub App, so the
 # pipeline works regardless of app installation scope.
+# dependabot-auto-merge.yml starts it by hand after merging an update,
+# because that merge does not start push workflows.
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
