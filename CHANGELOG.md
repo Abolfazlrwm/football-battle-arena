@@ -6,6 +6,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Deploy dependency updates that Dependabot merges automatically right away.
+  Their merge started no workflows, so they reached the live site only with
+  the next push.
 - Update Vitest and the V8 coverage provider together to 5.1.2, with Node 24
   types matching CI. Updating just the runner made a clean install fail.
 

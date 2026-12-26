@@ -2,17 +2,26 @@ name: dependabot-auto-merge
 
 # Auto-merge is deliberately scoped: only Dependabot's *grouped*
 # minor-and-patch npm PRs are queued for squash-merge, and only after
-# every required status check (lint, typecheck, unit, build, e2e,
-# CodeQL) and the Lighthouse gate pass via branch protection. Major
-# bumps and GitHub Actions majors stay manual — version-lock and
+# every required status check (lint, typecheck, unit tests, build,
+# e2e smoke and the CodeQL analysis) passes via branch protection.
+# Major bumps and GitHub Actions majors stay manual — version-lock and
 # runtime-parity rules (e.g. @vitest/coverage-v8 ↔ vitest,
 # @types/node ↔ .nvmrc) can only be judged by a human.
+#
+# GitHub merges the queued PR with this workflow's GITHUB_TOKEN, and a
+# push made with that token starts no workflows, so the update would
+# reach production only with the next push. The publish job waits for
+# the merge and then starts the workflows a push to main starts.
 
 on: pull_request
 
 permissions:
   contents: write
   pull-requests: write
+
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   auto-merge:
@@ -26,3 +35,61 @@ jobs:
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish:
+    name: publish after the merge
+    needs: auto-merge
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+      pull-requests: read
+      statuses: read
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Wait for GitHub to merge the PR
+        id: merge
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          deadline=$((SECONDS + 40 * 60))
+          while ((SECONDS < deadline)); do
+            if pr=$(gh api "repos/$GH_REPO/pulls/$PR" \
+              --jq '[.state, .merged, (.merged_by.login // "-"), .head.sha] | @tsv'); then
+              IFS=$'\t' read -r state merged merged_by head <<<"$pr"
+              if [[ $merged == true ]]; then
+                if [[ $merged_by == 'github-actions[bot]' ]]; then
+                  echo "merged=true" >>"$GITHUB_OUTPUT"
+                else
+                  echo "$merged_by merged it, and that push started the workflows."
+                fi
+                exit 0
+              fi
+              if [[ $state != open || $head != "$HEAD_SHA" ]]; then
+                echo "The PR was closed or got new commits; nothing to publish here."
+                exit 0
+              fi
+              buckets=$(gh pr checks "$PR" --repo "$GH_REPO" --required \
+                --json bucket --jq '.[].bucket' || true)
+              if grep -qx fail <<<"$buckets"; then
+                echo "A required check failed, so GitHub will not merge the PR."
+                exit 0
+              fi
+            fi
+            sleep 20
+          done
+          echo "::warning::Not merged within 40 minutes. The next push to main deploys it."
+
+      - name: Start the workflows of a push to main
+        if: steps.merge.outputs.merged == 'true'
+        env:
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          for workflow in ci.yml codeql.yml lighthouse.yml deploy.yml; do
+            gh workflow run "$workflow" --repo "$GH_REPO" --ref "$BRANCH"
+          done
